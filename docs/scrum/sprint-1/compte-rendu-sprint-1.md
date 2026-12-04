@@ -2,13 +2,12 @@
 
 Rempli par : Enzo (Scrum Master) · Date de rédaction : 23/11/2026
 
-> Version texte du [PDF d'origine](compte-rendu-sprint-1.pdf), qui contient aussi le rapport Jira et la capture du backlog du Sprint 2.
-
 ## 1. Informations générales
 
 | Élément | Valeur |
 | --- | --- |
-| Sprint | Sprint 1 (13/11/2026 → 20/11/2026) |
+| Sprint | Sprint 1 |
+| Dates | 13/11/2026 → 20/11/2026 |
 | Équipe | Yoann (Dev Back), Elias (Dev Front), Florentin (Dev Front), Dalyll (Product Owner), Enzo (Scrum Master) |
 
 ## 2. Objectif du sprint (Sprint Goal)
@@ -17,7 +16,7 @@ Rempli par : Enzo (Scrum Master) · Date de rédaction : 23/11/2026
 
 **Objectif atteint :** oui
 
-**Justification :** les 5 stories terminées (inscription, connexion, maintien de la session, déconnexion et consultation du profil) et leurs sous-tâches [Back] et [Front] couvrent l'objectif. Environ 23 tickets sur 88 sont terminés ; le reste constitue le backlog des prochains sprints.
+**Justification :** les 5 stories terminées (inscription, connexion, maintien de la session, déconnexion et consultation du profil) et leurs sous-tâches [Back] et [Front] couvrent l'objectif. 23 tickets sur 88 sont terminés ; le reste constitue le backlog des prochains sprints.
 
 ## 3. Périmètre prévu vs livré
 
@@ -34,15 +33,24 @@ Rempli par : Enzo (Scrum Master) · Date de rédaction : 23/11/2026
 | Indicateur | Valeur |
 | --- | --- |
 | Points engagés au planning | 17 (identiques aux points terminés) |
-| Points terminés (vélocité du sprint) | 17 (5 stories terminées, environ 23 tickets avec les sous-tâches) |
+| Points terminés (vélocité du sprint) | 17 (5 stories terminées, 23 tickets avec les sous-tâches) |
+| Prévisibilité (points livrés ÷ points engagés) | 100 % |
 | Points reportés au sprint suivant | 0 (aucun ticket en cours en fin de sprint) |
 | Nombre de stories terminées / engagées | 5 / 5 |
 
+![Burndown du sprint 1](burndown-sprint-1.svg)
+
+Les sous-tâches ont avancé tout au long du sprint, mais les stories n'ont été passées à « Terminé » que le 20/11, d'où un burndown plat jusqu'au dernier jour. La vélocité mesurée (17 points) sert de capacité pour le Sprint 2.
+
 ## 5. Coordination Front/Back
 
-**Dépendances rencontrées :** aucune dépendance bloquante n'a été rencontrée entre le Front et le Back pendant ce premier sprint.
+**Dépendances rencontrées :** aucune dépendance bloquante n'a été rencontrée entre le Front et le Back pendant ce premier sprint. Le Back a été livré dès le 14/11 ; le Front s'est branché sur l'API le 20/11.
 
-**Blocages et tickets d'écart créés :** aucun.
+![PR fusionnées par jour pendant le sprint 1](pr-par-jour-sprint-1.svg)
+
+**Blocages et tickets d'écart créés :** aucun blocage ; un ticket d'écart, EV-87. Un champ inconnu dans une requête renvoyait une erreur sans `field` : le Front ne pouvait pas la rattacher à un champ, contrairement au contrat d'API. Corrigé le lendemain (PR #9).
+
+**Revues de code :** 23 PR fusionnées, aucune avec une revue GitHub, donc aucune revue croisée Front/Back.
 
 **État du contrat d'API :** documentation OpenAPI générée automatiquement à partir du code de l'API (décorateur `@ApiEndpoint`, schémas Zod partagés dans `@eventhub/schemas`), consultable en local via Swagger UI (`/docs`) et en JSON (`/docs-json`), non exposée en production. Les codes d'erreur viennent d'un catalogue partagé (`errorCatalog`) et les réponses sont validées à l'exécution. Endpoints couverts : `POST /auth/register` (EV-16), consultation du profil (EV-28), refresh et logout.
 
@@ -86,5 +94,5 @@ Rempli par : Enzo (Scrum Master) · Date de rédaction : 23/11/2026
 
 ## 10. Pièces jointes et traces
 
-- Rapport Jira : vue d'ensemble du projet et de l'équipe (23/11/2026), page 5 du [PDF](compte-rendu-sprint-1.pdf).
-- Backlog du Sprint 2 (EV Sprint 2, 8 tickets), page 6 du [PDF](compte-rendu-sprint-1.pdf).
+- [Burndown du sprint 1](burndown-sprint-1.svg)
+- [PR fusionnées par jour pendant le sprint 1](pr-par-jour-sprint-1.svg)
