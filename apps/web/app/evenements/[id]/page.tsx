@@ -1,3 +1,4 @@
+import LocalDateTime from "@/components/LocalDateTime";
 import { getEventById } from "@/lib/events";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -26,27 +27,6 @@ function ArrowLeftIcon() {
 type PageProps = {
   params: Promise<{ id: string }>;
 };
-
-function formatEventDate(startsAt: string) {
-  const when = new Date(startsAt);
-  return {
-    dayNumber: when.toLocaleDateString("fr-FR", { day: "numeric" }),
-    month: when
-      .toLocaleDateString("fr-FR", { month: "short" })
-      .replace(".", "")
-      .toUpperCase(),
-    weekday: when.toLocaleDateString("fr-FR", { weekday: "long" }),
-    day: when.toLocaleDateString("fr-FR", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    }),
-    time: when.toLocaleTimeString("fr-FR", {
-      hour: "2-digit",
-      minute: "2-digit",
-    }),
-  };
-}
 
 export async function generateMetadata({
   params,
@@ -99,10 +79,6 @@ export default async function EventPage({ params }: PageProps) {
     notFound();
   }
 
-  const { dayNumber, month, weekday, day, time } = formatEventDate(
-    event.startsAt,
-  );
-
   return (
     <main className="min-h-dvh flex-1 bg-[#f6f1e7] text-[#1a120e]">
       <section className="relative overflow-hidden bg-[#1a120e]">
@@ -129,11 +105,13 @@ export default async function EventPage({ params }: PageProps) {
               {event.title}
             </h1>
             <p className="mt-4 max-w-2xl text-sm leading-6 text-[#f6f1e7]/85 sm:text-base">
-              <span className="capitalize">
-                {weekday} {day}
-              </span>
+              <LocalDateTime
+                iso={event.startsAt}
+                format="longDate"
+                className="capitalize"
+              />
               <span className="mx-2 text-[#f3d7a1]/50">·</span>
-              <span>{time}</span>
+              <LocalDateTime iso={event.startsAt} format="time" />
               <span className="mx-2 text-[#f3d7a1]/50">·</span>
               <span>
                 {event.location.name}, {event.location.city}
@@ -171,19 +149,24 @@ export default async function EventPage({ params }: PageProps) {
             <div className="overflow-hidden rounded-2xl bg-white p-5 shadow-[0_14px_36px_rgba(26,18,14,0.08)] sm:p-6">
               <div className="flex items-center gap-4">
                 <div className="flex min-w-14 flex-col items-center rounded-2xl bg-[#f6f1e7] px-3 py-2.5">
-                  <span className="text-xl font-semibold leading-none">
-                    {dayNumber}
-                  </span>
-                  <span className="mt-1 text-[10px] font-medium tracking-[0.14em] text-[#e24a1b]">
-                    {month}
-                  </span>
+                  <LocalDateTime
+                    iso={event.startsAt}
+                    format="dayNumber"
+                    className="text-xl font-semibold leading-none"
+                  />
+                  <LocalDateTime
+                    iso={event.startsAt}
+                    format="monthShort"
+                    className="mt-1 text-[10px] font-medium tracking-[0.14em] text-[#e24a1b]"
+                  />
                 </div>
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold tracking-tight">
                     {event.title}
                   </p>
                   <p className="mt-1 text-xs text-[#6d6258]">
-                    {time} · {event.location.city}
+                    <LocalDateTime iso={event.startsAt} format="time" /> ·{" "}
+                    {event.location.city}
                   </p>
                 </div>
               </div>
