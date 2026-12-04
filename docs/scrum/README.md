@@ -5,6 +5,7 @@ Les comptes rendus de fin de sprint, tenus par le Scrum Master.
 | Sprint | Dates | Objectif | Vélocité | Documents |
 | --- | --- | --- | --- | --- |
 | Sprint 1 | 13/11 → 20/11/2026 | Créer un compte, se connecter, rester connecté, se déconnecter et consulter son profil | 17 points (5/5 stories) | [Compte rendu](sprint-1/compte-rendu-sprint-1.md) |
+| Sprint 2 | 23/11 → 30/11/2026 | Gérer son profil, créer un événement, le trouver dans le catalogue et consulter sa fiche | 26 points (7/8 stories) | [Compte rendu](sprint-2/compte-rendu-sprint-2.md) |
 
 ## Contenu d'un dossier de sprint
 
