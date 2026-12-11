@@ -113,7 +113,7 @@ pnpm test
 ```
 
 ```bash
-pnpm lint && pnpm typecheck && pnpm format:check:api
+pnpm lint && pnpm typecheck && pnpm format:check
 ```
 
 Chaque commande tourne sur tous les projets du workspace. Les variantes `:api`, `:web` et `:schemas` (`pnpm lint:web`, `pnpm test:api`…) ciblent un seul projet.
