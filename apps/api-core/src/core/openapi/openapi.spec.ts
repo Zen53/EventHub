@@ -34,6 +34,7 @@ describe('OpenAPI document of the application', () => {
     vi.stubEnv('SMTP_URL', 'smtp://localhost:1025');
     vi.stubEnv('MAIL_FROM', 'EventHub <no-reply@eventhub.test>');
     vi.stubEnv('WEB_URL', 'http://localhost:3000');
+    vi.stubEnv('APP_VERSION', '1.2.3');
     const { AppModule } = await import('../../app.module.js');
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
@@ -63,7 +64,7 @@ describe('OpenAPI document of the application', () => {
   it('describes the API', () => {
     expect(document.info).toMatchObject({
       title: 'EventHub API',
-      version: '0.0.1',
+      version: '1.2.3',
     });
   });
 
