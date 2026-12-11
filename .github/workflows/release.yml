@@ -1,0 +1,70 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: 🏷️ Version ${{ matrix.app.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        app:
+          - name: api
+            paths: apps/api-core packages/schemas pnpm-lock.yaml
+          - name: web
+            paths: apps/web packages/schemas pnpm-lock.yaml
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+
+      - name: Compute next version
+        id: semver
+        uses: PaulHatch/semantic-version@5ae1354e589c5a67345fb2c6e65b025ff676d7c7 # v6.0.7
+        with:
+          tag_prefix: ${{ matrix.app.name }}-v
+          change_path: ${{ matrix.app.paths }}
+          major_pattern: "/!:|BREAKING CHANGE:/"
+          minor_pattern: "/feat(\\(.+\\))?:/"
+          version_format: "${major}.${minor}.${patch}"
+          search_commit_body: true
+
+      - name: Create tag and GitHub release
+        if: ${{ steps.semver.outputs.changed == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.semver.outputs.version_tag }}
+          PREVIOUS_TAG: ${{ matrix.app.name }}-v${{ steps.semver.outputs.previous_version }}
+        run: |
+          gh release create "$TAG" \
+            --target "$GITHUB_SHA" \
+            --title "$TAG" \
+            --generate-notes \
+            --notes-start-tag "$PREVIOUS_TAG"
+
+      - name: Summary
+        env:
+          APP: ${{ matrix.app.name }}
+          CHANGED: ${{ steps.semver.outputs.changed }}
+          PREVIOUS: ${{ steps.semver.outputs.previous_version }}
+          NEXT: ${{ steps.semver.outputs.version }}
+        run: |
+          if [ "$CHANGED" = "true" ]; then
+            echo "### 🏷️ $APP : $PREVIOUS → $NEXT" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### 🏷️ $APP : inchangé ($PREVIOUS)" >> "$GITHUB_STEP_SUMMARY"
+          fi

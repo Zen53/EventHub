@@ -1,0 +1,105 @@
+import { Injectable } from '@nestjs/common';
+import { and, asc, eq, gt, sql } from 'drizzle-orm';
+import { type Database, InjectDatabase } from '../../core/database/index.js';
+import { users } from '../users/users.schema.js';
+import {
+  type EventDetailRow,
+  type EventSummaryRow,
+  events,
+  type NewEventRow,
+} from './events.schema.js';
+
+export interface EventsPage {
+  rows: EventSummaryRow[];
+  total: number;
+}
+
+const summaryColumns = {
+  id: events.id,
+  title: events.title,
+  startsAt: events.startsAt,
+  city: events.city,
+  imageUrl: events.imageUrl,
+  type: events.type,
+  status: events.status,
+};
+
+const organizerColumns = {
+  id: users.id,
+  firstName: users.firstName,
+  lastName: users.lastName,
+};
+
+const detailColumns = {
+  id: events.id,
+  title: events.title,
+  description: events.description,
+  startsAt: events.startsAt,
+  endsAt: events.endsAt,
+  locationName: events.locationName,
+  locationAddress: events.locationAddress,
+  city: events.city,
+  imageUrl: events.imageUrl,
+  type: events.type,
+  status: events.status,
+  createdAt: events.createdAt,
+  updatedAt: events.updatedAt,
+  organizer: organizerColumns,
+};
+
+@Injectable()
+export class EventsRepository {
+  constructor(@InjectDatabase() private readonly db: Database) {}
+
+  async findUpcoming(
+    limit: number,
+    offset: number,
+    organizerId?: string,
+  ): Promise<EventsPage> {
+    const upcoming = and(
+      gt(events.startsAt, sql`now()`),
+      organizerId ? eq(events.organizerId, organizerId) : undefined,
+    );
+    const [rows, total] = await Promise.all([
+      this.db
+        .select(summaryColumns)
+        .from(events)
+        .where(upcoming)
+        .orderBy(asc(events.startsAt), asc(events.id))
+        .limit(limit)
+        .offset(offset),
+      this.db.$count(events, upcoming),
+    ]);
+    return { rows, total };
+  }
+
+  /** Nombre d'événements publiés et à venir de l'organisateur. */
+  countUpcomingPublished(organizerId: string): Promise<number> {
+    return this.db.$count(
+      events,
+      and(
+        eq(events.organizerId, organizerId),
+        eq(events.status, 'published'),
+        gt(events.startsAt, sql`now()`),
+      ),
+    );
+  }
+
+  async findById(id: string): Promise<EventDetailRow | null> {
+    const [row] = await this.db
+      .select(detailColumns)
+      .from(events)
+      .innerJoin(users, eq(events.organizerId, users.id))
+      .where(eq(events.id, id))
+      .limit(1);
+    return row ?? null;
+  }
+
+  async insert(values: NewEventRow): Promise<EventDetailRow | null> {
+    const [inserted] = await this.db
+      .insert(events)
+      .values(values)
+      .returning({ id: events.id });
+    return inserted ? this.findById(inserted.id) : null;
+  }
+}
