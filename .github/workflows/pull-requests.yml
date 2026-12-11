@@ -50,6 +50,7 @@ jobs:
         run: pnpm format:check
 
   tests:
+    needs: [lint, typecheck, format]
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -79,6 +80,7 @@ jobs:
           working-directory: packages/schemas
 
   build:
+    needs: [lint, typecheck, format]
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
