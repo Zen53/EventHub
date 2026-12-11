@@ -13,12 +13,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  version:
-    name: 🏷️ Version ${{ matrix.app.name }}
+  release:
+    name: 🚀 Release ${{ matrix.app.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     permissions:
       contents: write
+      packages: write
     strategy:
       fail-fast: false
       matrix:
@@ -32,7 +33,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Compute next version
+      - name: 🏷️ Compute next version
         id: semver
         uses: PaulHatch/semantic-version@5ae1354e589c5a67345fb2c6e65b025ff676d7c7 # v6.0.7
         with:
@@ -42,6 +43,31 @@ jobs:
           minor_pattern: "/feat(\\(.+\\))?:/"
           version_format: "${major}.${minor}.${patch}"
           search_commit_body: true
+
+      - name: Set up Docker Buildx
+        if: ${{ steps.semver.outputs.changed == 'true' }}
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GHCR
+        if: ${{ steps.semver.outputs.changed == 'true' }}
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: 🐳 Build and push images
+        if: ${{ steps.semver.outputs.changed == 'true' }}
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        env:
+          VERSION: ${{ steps.semver.outputs.version }}
+        with:
+          files: docker-bake.hcl
+          targets: ${{ matrix.app.name }}
+          push: true
+          set: |
+            *.cache-from=type=gha,scope=${{ matrix.app.name }}
+            *.cache-to=type=gha,mode=max,scope=${{ matrix.app.name }}
 
       - name: Create tag and GitHub release
         if: ${{ steps.semver.outputs.changed == 'true' }}
@@ -64,7 +90,7 @@ jobs:
           NEXT: ${{ steps.semver.outputs.version }}
         run: |
           if [ "$CHANGED" = "true" ]; then
-            echo "### 🏷️ $APP : $PREVIOUS → $NEXT" >> "$GITHUB_STEP_SUMMARY"
+            echo "### 🚀 $APP : $PREVIOUS → $NEXT" >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "### 🏷️ $APP : inchangé ($PREVIOUS)" >> "$GITHUB_STEP_SUMMARY"
+            echo "### 💤 $APP : inchangé ($PREVIOUS)" >> "$GITHUB_STEP_SUMMARY"
           fi
