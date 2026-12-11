@@ -17,6 +17,10 @@ jobs:
     name: 🏷️ Version
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      MAJOR_PATTERN: "/!:|BREAKING CHANGE:/"
+      MINOR_PATTERN: "/feat(\\(.+\\))?:/"
+      VERSION_FORMAT: "${major}.${minor}.${patch}"
     outputs:
       releases: ${{ steps.plan.outputs.releases }}
     steps:
@@ -30,9 +34,9 @@ jobs:
         with:
           tag_prefix: api-v
           change_path: apps/api-core packages/schemas pnpm-lock.yaml
-          major_pattern: "/!:|BREAKING CHANGE:/"
-          minor_pattern: "/feat(\\(.+\\))?:/"
-          version_format: "${major}.${minor}.${patch}"
+          major_pattern: ${{ env.MAJOR_PATTERN }}
+          minor_pattern: ${{ env.MINOR_PATTERN }}
+          version_format: ${{ env.VERSION_FORMAT }}
           search_commit_body: true
 
       - name: Compute web version
@@ -41,9 +45,9 @@ jobs:
         with:
           tag_prefix: web-v
           change_path: apps/web packages/schemas pnpm-lock.yaml
-          major_pattern: "/!:|BREAKING CHANGE:/"
-          minor_pattern: "/feat(\\(.+\\))?:/"
-          version_format: "${major}.${minor}.${patch}"
+          major_pattern: ${{ env.MAJOR_PATTERN }}
+          minor_pattern: ${{ env.MINOR_PATTERN }}
+          version_format: ${{ env.VERSION_FORMAT }}
           search_commit_body: true
 
       - name: 📋 Plan releases
