@@ -17,6 +17,7 @@
     "typecheck": "pnpm -r typecheck",
     "typecheck:api": "pnpm --filter @eventhub/api-core typecheck",
     "typecheck:web": "pnpm --filter @eventhub/web typecheck",
+    "format:check": "pnpm -r format:check",
     "format:check:api": "pnpm --filter @eventhub/api-core format:check"
   }
 }

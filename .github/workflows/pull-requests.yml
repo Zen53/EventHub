@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  api-core-lint:
+  lint:
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -19,10 +19,10 @@ jobs:
 
       - uses: ./.github/actions/setup
 
-      - name: Lint api-core
-        run: pnpm lint:api
+      - name: Lint
+        run: pnpm lint
 
-  api-core-typecheck:
+  typecheck:
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -31,10 +31,10 @@ jobs:
 
       - uses: ./.github/actions/setup
 
-      - name: Typecheck api-core
-        run: pnpm typecheck:api
+      - name: Typecheck
+        run: pnpm typecheck
 
-  api-core-format:
+  format:
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -43,8 +43,8 @@ jobs:
 
       - uses: ./.github/actions/setup
 
-      - name: Check api-core formatting
-        run: pnpm format:check:api
+      - name: Check formatting
+        run: pnpm format:check
 
   tests:
     if: ${{ !github.event.pull_request.draft }}
@@ -55,32 +55,5 @@ jobs:
 
       - uses: ./.github/actions/setup
 
-      - name: Test schemas
-        run: pnpm test:schemas
-
-      - name: Test api-core
-        run: pnpm test:api
-
-  web-lint:
-    if: ${{ !github.event.pull_request.draft }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-
-      - uses: ./.github/actions/setup
-
-      - name: Lint web
-        run: pnpm lint:web
-
-  web-typecheck:
-    if: ${{ !github.event.pull_request.draft }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-
-      - uses: ./.github/actions/setup
-
-      - name: Typecheck web
-        run: pnpm typecheck:web
+      - name: Test
+        run: pnpm test
