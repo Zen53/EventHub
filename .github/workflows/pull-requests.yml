@@ -56,4 +56,9 @@ jobs:
       - uses: ./.github/actions/setup
 
       - name: Test
-        run: pnpm test
+        run: |
+          for dir in $(pnpm ls -r --depth -1 --json --filter '!{.}' | jq -r '.[].path'); do
+            jq -e '.scripts.test' "$dir/package.json" > /dev/null || continue
+            printf '\n# %s\n\n' "$(jq -r '.name' "$dir/package.json")" >> "$GITHUB_STEP_SUMMARY"
+            pnpm --dir "$dir" test
+          done
