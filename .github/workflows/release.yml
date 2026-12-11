@@ -14,57 +14,199 @@ concurrency:
 
 jobs:
   version:
-    name: 🏷️ Version ${{ matrix.app.name }}
+    name: 🏷️ Version
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: write
-    strategy:
-      fail-fast: false
-      matrix:
-        app:
-          - name: api
-            paths: apps/api-core packages/schemas pnpm-lock.yaml
-          - name: web
-            paths: apps/web packages/schemas pnpm-lock.yaml
+    env:
+      MAJOR_PATTERN: "/!:|BREAKING CHANGE:/"
+      MINOR_PATTERN: "/feat(\\(.+\\))?:/"
+      VERSION_FORMAT: "${major}.${minor}.${patch}"
+    outputs:
+      releases: ${{ steps.plan.outputs.releases }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           fetch-depth: 0
 
-      - name: Compute next version
-        id: semver
+      - name: Compute api version
+        id: api
         uses: PaulHatch/semantic-version@5ae1354e589c5a67345fb2c6e65b025ff676d7c7 # v6.0.7
         with:
-          tag_prefix: ${{ matrix.app.name }}-v
-          change_path: ${{ matrix.app.paths }}
-          major_pattern: "/!:|BREAKING CHANGE:/"
-          minor_pattern: "/feat(\\(.+\\))?:/"
-          version_format: "${major}.${minor}.${patch}"
+          tag_prefix: api-v
+          change_path: apps/api-core packages/schemas pnpm-lock.yaml
+          major_pattern: ${{ env.MAJOR_PATTERN }}
+          minor_pattern: ${{ env.MINOR_PATTERN }}
+          version_format: ${{ env.VERSION_FORMAT }}
           search_commit_body: true
 
+      - name: Compute web version
+        id: web
+        uses: PaulHatch/semantic-version@5ae1354e589c5a67345fb2c6e65b025ff676d7c7 # v6.0.7
+        with:
+          tag_prefix: web-v
+          change_path: apps/web packages/schemas pnpm-lock.yaml
+          major_pattern: ${{ env.MAJOR_PATTERN }}
+          minor_pattern: ${{ env.MINOR_PATTERN }}
+          version_format: ${{ env.VERSION_FORMAT }}
+          search_commit_body: true
+
+      - name: 📋 Plan releases
+        id: plan
+        env:
+          OWNER: ${{ github.repository_owner }}
+          API: ${{ toJSON(steps.api.outputs) }}
+          WEB: ${{ toJSON(steps.web.outputs) }}
+        run: |
+          apps=$(jq -nc --arg registry "ghcr.io/${OWNER,,}" --argjson api "$API" --argjson web "$WEB" '
+            [
+              { name: "api", image: "eventhub-api", dockerfile: "apps/api-core/Dockerfile", semver: $api },
+              { name: "web", image: "eventhub-web", dockerfile: "apps/web/Dockerfile", semver: $web }
+            ]
+            | map({
+                name,
+                image: "\($registry)/\(.image)",
+                dockerfile,
+                changed: (.semver.changed == "true"),
+                version: .semver.version,
+                tag: .semver.version_tag,
+                previous: .semver.previous_version,
+                previous_tag: "\(.name)-v\(.semver.previous_version)"
+              })')
+          echo "releases=$(jq -c 'map(select(.changed))' <<< "$apps")" >> "$GITHUB_OUTPUT"
+          jq -r '.[] | if .changed
+            then "### 🚀 \(.name) : \(.previous) → \(.version)"
+            else "### 💤 \(.name) : inchangé (\(.previous))" end' <<< "$apps" >> "$GITHUB_STEP_SUMMARY"
+
+  image:
+    name: 🐳 ${{ matrix.app.name }} ${{ matrix.platform.arch }}
+    needs: version
+    if: ${{ needs.version.outputs.releases != '[]' }}
+    runs-on: ${{ matrix.platform.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.version.outputs.releases) }}
+        platform:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: 🏷️ Image metadata
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ matrix.app.image }}
+          tags: |
+            type=semver,pattern={{version}},value=${{ matrix.app.version }}
+
+      - name: 🐳 Build and push by digest
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.app.dockerfile }}
+          target: runtime
+          platforms: linux/${{ matrix.platform.arch }}
+          build-args: APP_VERSION=${{ matrix.app.version }}
+          labels: ${{ steps.meta.outputs.labels }}
+          tags: ${{ matrix.app.image }}
+          outputs: type=image,push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=${{ matrix.app.name }}-${{ matrix.platform.arch }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.app.name }}-${{ matrix.platform.arch }}
+
+      - name: Export digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/digests"
+          touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
+
+      - name: Upload digest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digests-${{ matrix.app.name }}-${{ matrix.platform.arch }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  release:
+    name: 🚀 Release ${{ matrix.app.name }}
+    needs: [version, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.version.outputs.releases) }}
+    steps:
+      - name: Download digests
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: ${{ runner.temp }}/digests
+          pattern: digests-${{ matrix.app.name }}-*
+          merge-multiple: true
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: 🏷️ Image metadata
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        env:
+          DOCKER_METADATA_ANNOTATIONS_LEVELS: index
+        with:
+          images: ${{ matrix.app.image }}
+          tags: |
+            type=semver,pattern={{version}},value=${{ matrix.app.version }}
+
+      - name: 📦 Create multi-platform manifest
+        working-directory: ${{ runner.temp }}/digests
+        env:
+          IMAGE: ${{ matrix.app.image }}
+          VERSION: ${{ matrix.app.version }}
+        run: |
+          args=()
+          while read -r tag; do args+=(--tag "$tag"); done < <(jq -r '.tags[]' <<< "$DOCKER_METADATA_OUTPUT_JSON")
+          while read -r annotation; do args+=(--annotation "$annotation"); done < <(jq -r '.annotations[]' <<< "$DOCKER_METADATA_OUTPUT_JSON")
+          docker buildx imagetools create "${args[@]}" $(printf "$IMAGE@sha256:%s " *)
+          docker buildx imagetools inspect "$IMAGE:$VERSION"
+
       - name: Create tag and GitHub release
-        if: ${{ steps.semver.outputs.changed == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.semver.outputs.version_tag }}
-          PREVIOUS_TAG: ${{ matrix.app.name }}-v${{ steps.semver.outputs.previous_version }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ matrix.app.tag }}
+          PREVIOUS_TAG: ${{ matrix.app.previous_tag }}
         run: |
           gh release create "$TAG" \
             --target "$GITHUB_SHA" \
             --title "$TAG" \
             --generate-notes \
             --notes-start-tag "$PREVIOUS_TAG"
-
-      - name: Summary
-        env:
-          APP: ${{ matrix.app.name }}
-          CHANGED: ${{ steps.semver.outputs.changed }}
-          PREVIOUS: ${{ steps.semver.outputs.previous_version }}
-          NEXT: ${{ steps.semver.outputs.version }}
-        run: |
-          if [ "$CHANGED" = "true" ]; then
-            echo "### 🏷️ $APP : $PREVIOUS → $NEXT" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "### 🏷️ $APP : inchangé ($PREVIOUS)" >> "$GITHUB_STEP_SUMMARY"
-          fi

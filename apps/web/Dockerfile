@@ -21,7 +21,9 @@ ENV API_URL=${API_URL}
 RUN pnpm --filter @eventhub/web build
 
 FROM build AS runtime
+ARG APP_VERSION=dev
 ENV NODE_ENV=production
+ENV APP_VERSION=${APP_VERSION}
 RUN chown -R node:node /app/apps/web/.next
 WORKDIR /app/apps/web
 USER node

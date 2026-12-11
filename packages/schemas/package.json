@@ -1,6 +1,5 @@
 {
   "name": "@eventhub/schemas",
-  "version": "0.0.1",
   "description": "Zod schemas shared by apps/api-core and apps/web",
   "private": true,
   "type": "module",

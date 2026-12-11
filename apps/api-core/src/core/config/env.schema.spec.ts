@@ -21,17 +21,25 @@ describe('envSchema', () => {
       NODE_ENV: 'production',
       PORT: 8080,
       TRUSTED_PROXY_HOPS: 0,
+      APP_VERSION: 'dev',
       ...required,
     });
   });
 
-  it('applies defaults when NODE_ENV, PORT and TRUSTED_PROXY_HOPS are missing', () => {
+  it('applies defaults when NODE_ENV, PORT, TRUSTED_PROXY_HOPS and APP_VERSION are missing', () => {
     expect(envSchema.parse(required)).toEqual({
       NODE_ENV: 'development',
       PORT: 3001,
       TRUSTED_PROXY_HOPS: 0,
+      APP_VERSION: 'dev',
       ...required,
     });
+  });
+
+  it('keeps the APP_VERSION given by the image', () => {
+    expect(
+      envSchema.parse({ ...required, APP_VERSION: '0.3.0' }).APP_VERSION,
+    ).toBe('0.3.0');
   });
 
   it('coerces TRUSTED_PROXY_HOPS to a number', () => {
@@ -42,6 +50,7 @@ describe('envSchema', () => {
   });
 
   it.each([
+    { APP_VERSION: '' },
     { NODE_ENV: 'staging' },
     { PORT: 'abc' },
     { PORT: '0' },
