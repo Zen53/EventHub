@@ -26,4 +26,4 @@ RUN chown -R node:node /app/apps/web/.next
 WORKDIR /app/apps/web
 USER node
 EXPOSE 3000
-CMD ["./node_modules/.bin/next", "start", "--port", "3000"]
+CMD ["node", "server.mts"]
