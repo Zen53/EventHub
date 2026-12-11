@@ -39,7 +39,7 @@ Emails go through `@nestjs/mail` over SMTP (`src/core/mail`): inject `Mailer` in
 
 ## Compile and run the project
 
-Local database: set `DATABASE_URL` in `.env` to your local Postgres, then, once `drizzle/` holds migrations (`pnpm db:generate`), run `pnpm db:migrate`.
+Local database: set `DATABASE_URL` in `.env` to your local Postgres. The API applies the pending migrations of `drizzle/` when it starts, before listening; `pnpm db:generate` creates a migration after a schema change. `pnpm db:migrate` still applies them by hand with drizzle-kit.
 
 ```bash
 # development
@@ -54,7 +54,7 @@ $ pnpm run start:prod
 
 ## Demo data
 
-`pnpm db:seed` inserts a demo organizer and about ten events (upcoming dates computed from now, one past, one cancelled), after `pnpm db:migrate`. It reads `DATABASE_URL` from `.env` and can run again without creating duplicates. `docker compose up` runs it automatically after the migrations (`seed` service).
+`pnpm db:seed` inserts a demo organizer and about ten events (upcoming dates computed from now, one past, one cancelled), after applying the pending migrations itself. It reads `DATABASE_URL` from `.env` and can run again without creating duplicates. `docker compose up` runs it automatically before starting the API (`seed` service).
 
 Demo organizer, for local development only: `demo@eventhub.local` / `demo-password`.
 
