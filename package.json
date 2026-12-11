@@ -9,6 +9,7 @@
     "start:api": "pnpm --filter @eventhub/api-core start:dev",
     "start:web": "pnpm --filter @eventhub/web dev",
     "test": "pnpm -r test",
+    "test:cov": "pnpm -r test:cov",
     "test:api": "pnpm --filter @eventhub/api-core test",
     "test:schemas": "pnpm --filter @eventhub/schemas test",
     "lint": "pnpm -r lint",
