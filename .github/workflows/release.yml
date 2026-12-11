@@ -26,8 +26,12 @@ jobs:
         app:
           - name: api
             paths: apps/api-core packages/schemas pnpm-lock.yaml
+            image: eventhub-api
+            dockerfile: apps/api-core/Dockerfile
           - name: web
             paths: apps/web packages/schemas pnpm-lock.yaml
+            image: eventhub-web
+            dockerfile: apps/web/Dockerfile
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -56,18 +60,28 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ github.token }}
 
-      - name: 🐳 Build and push images
+      - name: 🏷️ Image metadata
+        id: meta
         if: ${{ steps.semver.outputs.changed == 'true' }}
-        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
-        env:
-          VERSION: ${{ steps.semver.outputs.version }}
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
-          files: docker-bake.hcl
-          targets: ${{ matrix.app.name }}
+          images: ghcr.io/${{ github.repository_owner }}/${{ matrix.app.image }}
+          tags: |
+            type=semver,pattern={{version}},value=${{ steps.semver.outputs.version }}
+
+      - name: 🐳 Build and push image
+        if: ${{ steps.semver.outputs.changed == 'true' }}
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.app.dockerfile }}
+          target: runtime
+          build-args: APP_VERSION=${{ steps.semver.outputs.version }}
           push: true
-          set: |
-            *.cache-from=type=gha,scope=${{ matrix.app.name }}
-            *.cache-to=type=gha,mode=max,scope=${{ matrix.app.name }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.app.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.app.image }}
 
       - name: Create tag and GitHub release
         if: ${{ steps.semver.outputs.changed == 'true' }}
