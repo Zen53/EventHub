@@ -31,30 +31,17 @@ services:
       - "8052:8025"
     restart: unless-stopped
 
-  # Applique les migrations Drizzle puis s'arrête ; l'API attend qu'il ait réussi.
-  migrate:
+  # Applique les migrations, charge les données de démo puis s'arrête ; l'API attend qu'il ait réussi.
+  seed:
     build:
       context: .
       dockerfile: apps/api-core/Dockerfile
-      target: migrate
+      target: seed
     environment:
       DATABASE_URL: postgres://eventhub:eventhub@db:5432/eventhub
     depends_on:
       db:
         condition: service_healthy
-    restart: "no"
-
-  seed:
-    build:
-      context: .
-      dockerfile: apps/api-core/Dockerfile
-      target: migrate
-    command: ["pnpm", "db:seed"]
-    environment:
-      DATABASE_URL: postgres://eventhub:eventhub@db:5432/eventhub
-    depends_on:
-      migrate:
-        condition: service_completed_successfully
     restart: "no"
 
   api:

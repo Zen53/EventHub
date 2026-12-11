@@ -15,10 +15,10 @@ RUN pnpm install --frozen-lockfile --filter @eventhub/api-core...
 COPY apps/api-core apps/api-core
 RUN pnpm --filter @eventhub/api-core build
 
-# --- Migrations : drizzle-kit est une dépendance de dev, on part du build ---
-FROM build AS migrate
+# --- Seed : données de démo pour le développement, lancé avec tsx (dépendance de dev) ---
+FROM build AS seed
 WORKDIR /app/apps/api-core
-CMD ["pnpm", "db:migrate"]
+CMD ["pnpm", "db:seed"]
 
 # --- Runtime : l'API et ses dépendances de production, schémas inclus ---
 FROM build AS deploy
@@ -30,6 +30,7 @@ WORKDIR /app
 COPY --from=deploy /prod/api-core/package.json package.json
 COPY --from=deploy /prod/api-core/node_modules node_modules
 COPY --from=build /app/apps/api-core/dist dist
+COPY --from=build /app/apps/api-core/drizzle drizzle
 USER node
 EXPOSE 3001
 CMD ["node", "dist/main.js"]

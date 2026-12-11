@@ -3,6 +3,7 @@ import { eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import { envVariablesSchema } from '../../src/core/config/env.schema.js';
+import { runMigrations } from '../../src/core/database/migrations.js';
 import { events } from '../../src/modules/events/events.schema.js';
 import { PasswordHasher } from '../../src/modules/users/password-hasher.js';
 import { users } from '../../src/modules/users/users.schema.js';
@@ -58,6 +59,7 @@ async function seed(): Promise<void> {
 }
 
 try {
+  await runMigrations(DATABASE_URL);
   await seed();
 } catch (error) {
   console.error('Seed failed:', error);

@@ -80,13 +80,13 @@ Les emails s'affichent sur http://localhost:8052.
 
 L'API refuse de démarrer si une variable manque ou est invalide.
 
-### 3. Créer le schéma et charger les données de démo
+### 3. Charger les données de démo
 
 ```bash
-cd apps/api-core && pnpm db:migrate && pnpm db:seed
+cd apps/api-core && pnpm db:seed
 ```
 
-Le seed crée un organisateur de démo et une dizaine d'événements datés à partir d'aujourd'hui (dont un passé et un annulé). Il peut être relancé sans créer de doublons : il remet à jour la date, la description et le lieu des événements de démo.
+L'API applique les migrations à chaque démarrage, et le seed les applique aussi avant d'insérer ses données. Le seed crée un organisateur de démo et une dizaine d'événements datés à partir d'aujourd'hui (dont un passé et un annulé). Il peut être relancé sans créer de doublons : il remet à jour la date, la description et le lieu des événements de démo.
 
 Compte de démo, pour le développement local uniquement : `demo@eventhub.local` / `demo-password`.
 
