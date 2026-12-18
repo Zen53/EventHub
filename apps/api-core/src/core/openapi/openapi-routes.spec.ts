@@ -383,6 +383,10 @@ describe('OpenAPI documentation of the auth and /me routes', () => {
       ['page', 'query'],
       ['limit', 'query'],
       ['user_id', 'query'],
+      ['type', 'query'],
+      ['city', 'query'],
+      ['from', 'query'],
+      ['to', 'query'],
     ]);
     expectErrorResponse(route, '400', 'VALIDATION_ERROR');
   });

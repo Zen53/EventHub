@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, eq, gt, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, gte, ilike, lt, sql } from 'drizzle-orm';
 import { type Database, InjectDatabase } from '../../core/database/index.js';
 import { users } from '../users/users.schema.js';
 import {
   type EventDetailRow,
   type EventSummaryRow,
+  type EventType,
   events,
   type NewEventRow,
 } from './events.schema.js';
@@ -13,6 +14,16 @@ export interface EventsPage {
   rows: EventSummaryRow[];
   total: number;
 }
+
+export interface EventsFilters {
+  organizerId?: string;
+  type?: EventType;
+  city?: string;
+  from?: Date;
+  to?: Date;
+}
+
+const escapeLike = (value: string) => value.replace(/[\\%_]/g, '\\$&');
 
 const summaryColumns = {
   id: events.id,
@@ -54,11 +65,15 @@ export class EventsRepository {
   async findUpcoming(
     limit: number,
     offset: number,
-    organizerId?: string,
+    { organizerId, type, city, from, to }: EventsFilters = {},
   ): Promise<EventsPage> {
     const upcoming = and(
       gt(events.startsAt, sql`now()`),
       organizerId ? eq(events.organizerId, organizerId) : undefined,
+      type ? eq(events.type, type) : undefined,
+      city ? ilike(events.city, `%${escapeLike(city)}%`) : undefined,
+      from ? gte(events.startsAt, from) : undefined,
+      to ? lt(events.startsAt, to) : undefined,
     );
     const [rows, total] = await Promise.all([
       this.db

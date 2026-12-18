@@ -136,7 +136,69 @@ describe('event schemas', () => {
       });
     });
 
+    it('accepts a type, a city and a date range', () => {
+      expect(
+        listEventsQuerySchema.parse({
+          type: 'concert',
+          city: 'Lyon',
+          from: '2026-12-05T00:00:00Z',
+          to: '2026-12-06T00:00:00Z',
+        }),
+      ).toEqual({
+        page: 1,
+        limit: 20,
+        type: 'concert',
+        city: 'Lyon',
+        from: '2026-12-05T00:00:00Z',
+        to: '2026-12-06T00:00:00Z',
+      });
+    });
+
+    it('trims the city and ignores an empty one', () => {
+      expect(listEventsQuerySchema.parse({ city: '  Lyon ' }).city).toBe(
+        'Lyon',
+      );
+      expect(listEventsQuerySchema.parse({ city: '   ' })).toEqual({
+        page: 1,
+        limit: 20,
+      });
+    });
+
+    it('accepts a from alone and a to alone', () => {
+      expect(
+        listEventsQuerySchema.parse({ from: '2026-12-05T00:00:00Z' }).from,
+      ).toBe('2026-12-05T00:00:00Z');
+      expect(
+        listEventsQuerySchema.parse({ to: '2026-12-06T00:00:00Z' }).to,
+      ).toBe('2026-12-06T00:00:00Z');
+    });
+
     it.each([
+      [
+        { type: 'opera' },
+        'type',
+        'Le type doit valoir concert, theatre, sport, conference, festival, other.',
+      ],
+      [
+        { city: 'x'.repeat(101) },
+        'city',
+        'La ville doit contenir au plus 100 caractères.',
+      ],
+      [
+        { from: '2026-12-05' },
+        'from',
+        'Le paramètre from doit être au format ISO 8601 en UTC, par exemple 2026-12-05T19:30:00Z.',
+      ],
+      [
+        { to: 'demain' },
+        'to',
+        'Le paramètre to doit être au format ISO 8601 en UTC, par exemple 2026-12-05T19:30:00Z.',
+      ],
+      [
+        { from: '2026-12-06T00:00:00Z', to: '2026-12-06T00:00:00Z' },
+        'to',
+        'Le paramètre to doit être postérieur à from.',
+      ],
       [
         { user_id: 'abc' },
         'user_id',
@@ -156,7 +218,7 @@ describe('event schemas', () => {
     });
 
     it('rejects an unknown parameter', () => {
-      const result = listEventsQuerySchema.safeParse({ city: 'Lyon' });
+      const result = listEventsQuerySchema.safeParse({ sort: 'title' });
       expect(result.success).toBe(false);
       expect(result.error?.issues[0].code).toBe('unrecognized_keys');
     });

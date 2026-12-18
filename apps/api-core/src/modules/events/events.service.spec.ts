@@ -26,7 +26,7 @@ describe('EventsService.listUpcoming', () => {
 
     await service.listUpcoming({ page: 1, limit: 20 });
 
-    expect(repository.findUpcoming).toHaveBeenCalledWith(20, 0, undefined);
+    expect(repository.findUpcoming).toHaveBeenCalledWith(20, 0, {});
   });
 
   it('skips the previous pages', async () => {
@@ -34,7 +34,7 @@ describe('EventsService.listUpcoming', () => {
 
     await service.listUpcoming({ page: 3, limit: 10 });
 
-    expect(repository.findUpcoming).toHaveBeenCalledWith(10, 20, undefined);
+    expect(repository.findUpcoming).toHaveBeenCalledWith(10, 20, {});
   });
 
   it('passes the user_id as the organizer to keep', async () => {
@@ -43,7 +43,29 @@ describe('EventsService.listUpcoming', () => {
 
     await service.listUpcoming({ page: 1, limit: 20, user_id: userId });
 
-    expect(repository.findUpcoming).toHaveBeenCalledWith(20, 0, userId);
+    expect(repository.findUpcoming).toHaveBeenCalledWith(20, 0, {
+      organizerId: userId,
+    });
+  });
+
+  it('passes the type, the city and the date range as dates', async () => {
+    const { service, repository } = setup();
+
+    await service.listUpcoming({
+      page: 1,
+      limit: 20,
+      type: 'concert',
+      city: 'Lyon',
+      from: '2026-12-05T00:00:00Z',
+      to: '2026-12-06T00:00:00Z',
+    });
+
+    expect(repository.findUpcoming).toHaveBeenCalledWith(20, 0, {
+      type: 'concert',
+      city: 'Lyon',
+      from: new Date('2026-12-05T00:00:00Z'),
+      to: new Date('2026-12-06T00:00:00Z'),
+    });
   });
 
   it('returns the rows with the page, the limit and the total', async () => {

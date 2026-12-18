@@ -159,22 +159,50 @@ export type CreateEventResponse = z.infer<typeof createEventResponseSchema>;
 
 export const EVENTS_MAX_LIMIT = 50;
 
-export const listEventsQuerySchema = z.strictObject({
-  page: z.coerce
-    .number({ error: 'La page doit être un entier.' })
-    .int('La page doit être un entier.')
-    .min(1, 'La page doit être supérieure ou égale à 1.')
-    .default(1),
-  limit: z.coerce
-    .number({ error: 'La limite doit être un entier.' })
-    .int('La limite doit être un entier.')
-    .min(1, 'La limite doit être comprise entre 1 et 50.')
-    .max(EVENTS_MAX_LIMIT, 'La limite doit être comprise entre 1 et 50.')
-    .default(20),
-  user_id: z
-    .uuid({ error: "L'identifiant de l'organisateur doit être un UUID." })
-    .optional(),
-});
+export const listEventsQuerySchema = z
+  .strictObject({
+    page: z.coerce
+      .number({ error: 'La page doit être un entier.' })
+      .int('La page doit être un entier.')
+      .min(1, 'La page doit être supérieure ou égale à 1.')
+      .default(1),
+    limit: z.coerce
+      .number({ error: 'La limite doit être un entier.' })
+      .int('La limite doit être un entier.')
+      .min(1, 'La limite doit être comprise entre 1 et 50.')
+      .max(EVENTS_MAX_LIMIT, 'La limite doit être comprise entre 1 et 50.')
+      .default(20),
+    user_id: z
+      .uuid({ error: "L'identifiant de l'organisateur doit être un UUID." })
+      .optional(),
+    type: z
+      .enum(eventTypes, {
+        error: `Le type doit valoir ${eventTypes.join(', ')}.`,
+      })
+      .optional(),
+    city: z
+      .string()
+      .trim()
+      .max(100, 'La ville doit contenir au plus 100 caractères.')
+      .transform((city) => city || undefined)
+      .optional(),
+    from: isoDateSchema('Le paramètre from').optional(),
+    to: isoDateSchema('Le paramètre to').optional(),
+  })
+  .refine(
+    (query) =>
+      query.from === undefined ||
+      query.to === undefined ||
+      Date.parse(query.to) > Date.parse(query.from),
+    {
+      path: ['to'],
+      message: 'Le paramètre to doit être postérieur à from.',
+      when: ({ issues }) =>
+        issues.every(
+          (issue) => issue.path?.[0] !== 'from' && issue.path?.[0] !== 'to',
+        ),
+    },
+  );
 
 export type ListEventsQuery = z.infer<typeof listEventsQuerySchema>;
 

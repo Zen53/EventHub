@@ -176,12 +176,33 @@ describe('EventsController query validation', () => {
     });
   });
 
+  it('keeps the type, the city and the date range', async () => {
+    await expect(
+      validateQuery({
+        type: 'concert',
+        city: ' Lyon ',
+        from: '2026-12-05T00:00:00Z',
+        to: '2026-12-06T00:00:00Z',
+      }),
+    ).resolves.toEqual({
+      page: 1,
+      limit: 20,
+      type: 'concert',
+      city: 'Lyon',
+      from: '2026-12-05T00:00:00Z',
+      to: '2026-12-06T00:00:00Z',
+    });
+  });
+
   it.each([
     [{ limit: '51' }, 'limit'],
     [{ page: '0' }, 'page'],
     [{ page: 'abc' }, 'page'],
     [{ user_id: 'abc' }, 'user_id'],
-    [{ city: 'Lyon' }, 'city'],
+    [{ type: 'opera' }, 'type'],
+    [{ from: '2026-12-05' }, 'from'],
+    [{ from: '2026-12-06T00:00:00Z', to: '2026-12-05T00:00:00Z' }, 'to'],
+    [{ sort: 'title' }, 'sort'],
   ])('throws 400 VALIDATION_ERROR for %j', async (query, field) => {
     const promise = validateQuery(query);
 

@@ -99,7 +99,7 @@ describe('EventsRepository.findUpcoming', () => {
     const { repository, db, selectQuery } = setup();
     const organizerId = 'a1b2c3d4-0000-4000-8000-000000000001';
 
-    await repository.findUpcoming(20, 0, organizerId);
+    await repository.findUpcoming(20, 0, { organizerId });
 
     const condition = selectQuery.where.mock.calls[0]?.[0] as SQL;
     const query = dialect.sqlToQuery(condition);
@@ -108,6 +108,41 @@ describe('EventsRepository.findUpcoming', () => {
     );
     expect(query.params).toEqual([organizerId]);
     expect(db.$count).toHaveBeenCalledWith(events, condition);
+  });
+
+  it('combines the type, the city and the date range, for the rows and the total', async () => {
+    const { repository, db, selectQuery } = setup();
+    const from = new Date('2026-12-05T00:00:00Z');
+    const to = new Date('2026-12-06T00:00:00Z');
+
+    await repository.findUpcoming(20, 0, {
+      type: 'concert',
+      city: 'lyo',
+      from,
+      to,
+    });
+
+    const condition = selectQuery.where.mock.calls[0]?.[0] as SQL;
+    const query = dialect.sqlToQuery(condition);
+    expect(query.sql).toBe(
+      '("events"."starts_at" > now() and "events"."type" = $1 and "events"."city" ilike $2 and "events"."starts_at" >= $3 and "events"."starts_at" < $4)',
+    );
+    expect(query.params).toEqual([
+      'concert',
+      '%lyo%',
+      from.toISOString(),
+      to.toISOString(),
+    ]);
+    expect(db.$count).toHaveBeenCalledWith(events, condition);
+  });
+
+  it('escapes the LIKE wildcards of the city', async () => {
+    const { repository, selectQuery } = setup();
+
+    await repository.findUpcoming(20, 0, { city: '50%_off\\' });
+
+    const condition = selectQuery.where.mock.calls[0]?.[0] as SQL;
+    expect(dialect.sqlToQuery(condition).params).toEqual(['%50\\%\\_off\\\\%']);
   });
 
   it('sorts by start date, then by id, and applies the limit and the offset', async () => {

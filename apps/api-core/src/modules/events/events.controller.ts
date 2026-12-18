@@ -37,6 +37,8 @@ export class EventsController {
 
   @Public()
   @ApiEndpoint('Lister les événements', {
+    description:
+      'Renvoie les événements à venir, triés par date de début. Les filtres se cumulent : type exact, ville qui contient le texte sans tenir compte de la casse, et date de début dans l’intervalle [from, to[.',
     response: eventsListResponseSchema,
     errors: ['VALIDATION_ERROR'],
   })
