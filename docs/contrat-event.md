@@ -194,7 +194,7 @@ Utilisée par le catalogue et « Mes événements », qui n'ont besoin que de l'
 
 - **Authentification** : requise, et seul l'**organisateur** de l'événement peut le supprimer
 - **Réponse `204`** : sans corps
-- **Erreurs** : `400 VALIDATION_ERROR` (l'`id` n'est pas un UUID), `401 UNAUTHORIZED`, `403 FORBIDDEN`, `404 EVENT_NOT_FOUND`
+- **Erreurs** : `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`, `403 FORBIDDEN`, `404 EVENT_NOT_FOUND`
 
 ## Format des erreurs
 
