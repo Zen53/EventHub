@@ -1,3 +1,4 @@
+import CatalogueFilters from "@/components/CatalogueFilters";
 import CatalogueGrid from "@/components/CatalogueGrid";
 import type { Metadata } from "next";
 
@@ -18,6 +19,7 @@ export default function CataloguePage() {
       <p className="mt-3 max-w-md text-sm leading-6 text-[#6d6258]">
         Les soirées à venir. N&apos;hésitez pas à prendre ta place !
       </p>
+      <CatalogueFilters />
       <CatalogueGrid />
     </main>
   );
