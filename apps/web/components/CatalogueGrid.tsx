@@ -2,14 +2,26 @@
 
 import EventCard from "@/components/EventCard";
 import { isEventsListResponse, type EventSummary } from "@/lib/events";
+import { eventStatuses, type EventStatus } from "@eventhub/schemas";
 import { useEffect, useState } from "react";
 
-/** 4 cartes par ligne × 2 lignes. */
 const PAGE_SIZE = 8;
+
+function isEventStatus(value: unknown): value is EventStatus {
+  return (
+    typeof value === "string" &&
+    (eventStatuses as readonly string[]).includes(value)
+  );
+}
+
+type CatalogueEvent = EventSummary & {
+  status: EventStatus;
+  seatsTotal: number | null;
+};
 
 export default function CatalogueGrid() {
   const [page, setPage] = useState(1);
-  const [events, setEvents] = useState<EventSummary[]>([]);
+  const [events, setEvents] = useState<CatalogueEvent[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>();
@@ -43,13 +55,29 @@ export default function CatalogueGrid() {
         }
 
         setEvents(
-          json.data.map((event) => ({
-            id: event.id,
-            title: event.title,
-            startsAt: event.startsAt,
-            city: event.city,
-            imageUrl: event.imageUrl ?? null,
-          })),
+          json.data.map((event) => {
+            const raw = event as EventSummary & {
+              status?: unknown;
+              seatsTotal?: unknown;
+              totalCapacity?: unknown;
+            };
+            const seatsCandidate =
+              typeof raw.seatsTotal === "number"
+                ? raw.seatsTotal
+                : typeof raw.totalCapacity === "number"
+                  ? raw.totalCapacity
+                  : null;
+
+            return {
+              id: event.id,
+              title: event.title,
+              startsAt: event.startsAt,
+              city: event.city,
+              imageUrl: event.imageUrl ?? null,
+              status: isEventStatus(raw.status) ? raw.status : "published",
+              seatsTotal: seatsCandidate,
+            };
+          }),
         );
         setTotal(json.meta.total);
       } catch {
@@ -96,7 +124,7 @@ export default function CatalogueGrid() {
     <div>
       <ul className="mt-10 grid grid-cols-2 gap-4 lg:grid-cols-4">
         {events.map((event) => (
-          <li key={event.id}>
+          <li key={event.id} className="min-w-0">
             <EventCard event={event} />
           </li>
         ))}
