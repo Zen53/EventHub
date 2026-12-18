@@ -124,7 +124,6 @@ jobs:
           file: ${{ matrix.app.dockerfile }}
           target: runtime
           platforms: linux/${{ matrix.platform.arch }}
-          build-args: APP_VERSION=${{ matrix.app.version }}
           labels: ${{ steps.meta.outputs.labels }}
           tags: ${{ matrix.app.image }}
           outputs: type=image,push-by-digest=true,name-canonical=true,push=true
