@@ -65,4 +65,15 @@ export class EventsService {
     }
     return row;
   }
+
+  async delete(userId: string, id: string): Promise<void> {
+    const organizerId = await this.repository.findOrganizerIdByEventId(id);
+    if (!organizerId) {
+      throw new AppError('EVENT_NOT_FOUND');
+    }
+    if (organizerId !== userId) {
+      throw new AppError('FORBIDDEN');
+    }
+    await this.repository.deleteById(id);
+  }
 }

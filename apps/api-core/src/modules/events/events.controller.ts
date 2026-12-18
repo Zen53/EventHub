@@ -12,6 +12,7 @@ import {
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -68,5 +69,18 @@ export class EventsController {
     @Body({ schema: createEventBodySchema }) body: CreateEventBody,
   ) {
     return toEvent(await this.events.create(userId, body));
+  }
+
+  @ApiEndpoint('Supprimer un événement', {
+    description: 'Seul l’organisateur de l’événement peut le supprimer.',
+    errors: ['VALIDATION_ERROR', 'FORBIDDEN', 'EVENT_NOT_FOUND'],
+  })
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async remove(
+    @CurrentUser() { userId }: AuthenticatedUser,
+    @Param({ schema: eventIdParamsSchema }) { id }: EventIdParams,
+  ): Promise<void> {
+    await this.events.delete(userId, id);
   }
 }
