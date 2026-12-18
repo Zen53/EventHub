@@ -104,16 +104,43 @@ pnpm start:web
 
 Le front est sur http://localhost:3000 et l'API sur http://localhost:3001. Le front appelle l'API sur `http://localhost:3001` par défaut ; la variable `API_URL` permet d'en changer.
 
-## Vérifier
+## Lancer les tests
 
-Depuis la racine :
+Les tests utilisent [Vitest](https://vitest.dev) dans les trois projets. Ils n'ont besoin ni de base de données ni de serveur lancé. Depuis la racine :
 
 ```bash
-pnpm test
+pnpm test          # tous les projets
+pnpm test:web      # le front seul
+pnpm test:api      # l'API seule
+pnpm test:schemas  # les schémas seuls
 ```
+
+Pour relancer les tests à chaque modification, depuis le dossier d'un projet :
+
+```bash
+cd apps/web && pnpm test:watch
+```
+
+### Tests du front
+
+Les tests du front tournent dans un DOM simulé (jsdom), avec [Testing Library](https://testing-library.com/docs/react-testing-library/intro). Un test se place à côté du fichier qu'il teste et se nomme `*.spec.ts` ou `*.spec.tsx`, comme [`lib/dates.spec.ts`](apps/web/lib/dates.spec.ts).
+
+Les helpers de [`apps/web/test/`](apps/web/test) évitent de dépendre de l'API et de Next :
+
+| Helper | Rôle |
+| --- | --- |
+| `mockFetch({ "GET /me": jsonResponse(user) })` | Remplace `fetch` par une fausse API pour le test en cours. Un appel non prévu fait échouer le test. |
+| `router`, `setNavigation({ pathname, searchParams })` | `next/navigation` est simulé dans tous les tests : on fixe l'URL vue par les hooks et on vérifie les appels du routeur (`expect(router.push).toHaveBeenCalledWith("/profil")`). |
+| `withTimeZone("America/New_York")` | Change le fuseau horaire pour les tests d'un `describe`. |
+
+Les tests tournent en Europe/Paris par défaut, pour que les dates donnent le même résultat sur toutes les machines et en CI (qui tourne en UTC). Un test qui dépend du fuseau le fixe lui-même avec `withTimeZone()`.
+
+## Vérifier le code
+
+Depuis la racine :
 
 ```bash
 pnpm lint && pnpm typecheck && pnpm format:check
 ```
 
-Chaque commande tourne sur tous les projets du workspace. Les variantes `:api`, `:web` et `:schemas` (`pnpm lint:web`, `pnpm test:api`…) ciblent un seul projet.
+Chaque commande tourne sur tous les projets du workspace. Les variantes `:api`, `:web` et `:schemas` (`pnpm lint:web`, `pnpm typecheck:api`…) ciblent un seul projet.
