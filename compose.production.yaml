@@ -1,7 +1,3 @@
-# Lance tout le projet
-#   Front : http://localhost:3000
-#   API   : http://localhost:3001 (doc OpenAPI : /docs)
-#   Mails : http://localhost:8052 (boîte Mailpit)
 name: eventhub
 
 services:
@@ -13,17 +9,12 @@ services:
       POSTGRES_DB: eventhub
     volumes:
       - db-data:/var/lib/postgresql/data
-    # Port non publié.
-    # Pour s'y connecter depuis la machine, décommenter :
-    # ports:
-    #   - "5433:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U eventhub -d eventhub"]
       interval: 2s
       timeout: 5s
       retries: 30
 
-  # Capture les emails envoyés par l'API ; rien ne part vers l'extérieur.
   mailpit:
     image: axllent/mailpit:v1.21
     ports:
@@ -66,11 +57,8 @@ services:
       NODE_ENV: development
       PORT: 3001
       DATABASE_URL: postgres://eventhub:eventhub@db:5432/eventhub
-      # Secret de développement local uniquement. Pour en utiliser un autre :
-      # JWT_ACCESS_SECRET=$(openssl rand -base64 48) pnpm docker:prod
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-local-docker-dev-secret-do-not-use-in-production}
       SMTP_URL: smtp://mailpit:1025
-      # Mailpit ne propose pas STARTTLS, exigé par défaut hors localhost.
       SMTP_STARTTLS: opportunistic
       MAIL_FROM: EventHub <no-reply@eventhub.local>
       WEB_URL: http://localhost:3000
