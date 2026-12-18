@@ -30,6 +30,14 @@ EventHub est une plateforme de billetterie d'événements. Les visiteurs y déco
 
 Prérequis : Docker avec Compose. Deux fichiers Compose, chacun avec son script pnpm, qui accepte toutes les commandes de `docker compose` (`up`, `down`, `logs`, `restart`…).
 
+Les identifiants de la base et le secret des jetons d'accès se lisent dans un `.env` à la racine, jamais commité. Compose refuse de démarrer s'il en manque un :
+
+```bash
+cp .env.example .env
+```
+
+Remplacer ensuite les valeurs de `.env`, par exemple avec `openssl rand -hex 24` pour le mot de passe et `openssl rand -base64 48` pour le secret.
+
 ### Développement : `compose.dev.yaml`
 
 ```bash
@@ -41,7 +49,7 @@ Compose installe les dépendances du workspace dans des volumes Docker, démarre
 - Front : http://localhost:3000
 - API : http://localhost:3001 (documentation OpenAPI sur http://localhost:3001/docs)
 - Emails : http://localhost:8052 (Mailpit capture les emails envoyés par l'API, aucun ne part vers l'extérieur)
-- Base : `postgres://eventhub:eventhub@localhost:5433/eventhub`, pour un client SQL ou Drizzle Studio
+- Base : `localhost:5433`, avec les identifiants de `.env`, pour un client SQL ou Drizzle Studio
 
 L'API ne surveille que ses propres sources : après une modification de `packages/schemas`, la relancer avec `pnpm docker:dev restart api`. Après un changement de dépendances, relancer `pnpm docker:dev up` réinstalle le workspace.
 
@@ -77,7 +85,7 @@ pnpm install
 cp apps/api-core/.env.example apps/api-core/.env
 ```
 
-Dans `apps/api-core/.env`, renseigner `DATABASE_URL` avec l'URL de votre base PostgreSQL (celle de la stack de développement : `postgres://eventhub:eventhub@localhost:5433/eventhub`) et `JWT_ACCESS_SECRET` avec un secret d'au moins 32 caractères, par exemple généré avec :
+Dans `apps/api-core/.env`, renseigner `DATABASE_URL` avec l'URL de votre base PostgreSQL (celle de la stack de développement : `postgres://<POSTGRES_USER>:<POSTGRES_PASSWORD>@localhost:5433/<POSTGRES_DB>`, avec les valeurs du `.env` racine) et `JWT_ACCESS_SECRET` avec un secret d'au moins 32 caractères, par exemple généré avec :
 
 ```bash
 openssl rand -base64 48
