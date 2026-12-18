@@ -1,18 +1,30 @@
 "use client";
 
-import EventCard from "@/components/EventCard";
+import MyEventCard from "@/components/MyEventCard";
 import { apiFetch } from "@/lib/auth";
 import { isEventsListResponse, type EventSummary } from "@/lib/events";
-import { userSchema } from "@eventhub/schemas";
+import { eventStatuses, userSchema, type EventStatus } from "@eventhub/schemas";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
-/** 4 cartes par ligne × 2 lignes. */
-const PAGE_SIZE = 8;
+const PAGE_SIZE = 12;
+
+function isEventStatus(value: unknown): value is EventStatus {
+  return (
+    typeof value === "string" &&
+    (eventStatuses as readonly string[]).includes(value)
+  );
+}
+
+type MyEventItem = EventSummary & {
+  status: EventStatus;
+  seatsTotal: number | null;
+};
 
 export default function MyEventsList() {
   const [page, setPage] = useState(1);
   const [userId, setUserId] = useState<string>();
-  const [events, setEvents] = useState<EventSummary[]>([]);
+  const [events, setEvents] = useState<MyEventItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>();
@@ -69,13 +81,29 @@ export default function MyEventsList() {
         }
 
         setEvents(
-          json.data.map((event) => ({
-            id: event.id,
-            title: event.title,
-            startsAt: event.startsAt,
-            city: event.city,
-            imageUrl: event.imageUrl ?? null,
-          })),
+          json.data.map((event) => {
+            const raw = event as EventSummary & {
+              status?: unknown;
+              seatsTotal?: unknown;
+              totalCapacity?: unknown;
+            };
+            const seatsCandidate =
+              typeof raw.seatsTotal === "number"
+                ? raw.seatsTotal
+                : typeof raw.totalCapacity === "number"
+                  ? raw.totalCapacity
+                  : null;
+
+            return {
+              id: event.id,
+              title: event.title,
+              startsAt: event.startsAt,
+              city: event.city,
+              imageUrl: event.imageUrl ?? null,
+              status: isEventStatus(raw.status) ? raw.status : "published",
+              seatsTotal: seatsCandidate,
+            };
+          }),
         );
         setTotal(json.meta.total);
       } catch {
@@ -112,9 +140,17 @@ export default function MyEventsList() {
 
   if (events.length === 0) {
     return (
-      <p className="mt-10 rounded-2xl border border-[#e6dfd4] bg-white px-4 py-8 text-center text-sm text-[#6d6258]">
-        Tu n&apos;as pas encore d&apos;événement à venir.
-      </p>
+      <div className="mt-10 rounded-2xl border border-[#e6dfd4] bg-white px-6 py-10 text-center">
+        <p className="text-sm text-[#6d6258]">
+          Tu n&apos;as pas encore d&apos;événement.
+        </p>
+        <Link
+          href="/evenements/nouveau"
+          className="mt-5 inline-flex h-11 items-center justify-center rounded-xl bg-[#e24a1b] px-5 text-sm font-semibold text-white transition hover:bg-[#c73d14]"
+        >
+          Créer un événement
+        </Link>
+      </div>
     );
   }
 
@@ -122,44 +158,44 @@ export default function MyEventsList() {
     <div>
       <ul className="mt-10 grid grid-cols-2 gap-4 lg:grid-cols-4">
         {events.map((event) => (
-          <li key={event.id}>
-            <EventCard event={event} />
+          <li key={event.id} className="min-w-0">
+            <MyEventCard event={event} />
           </li>
         ))}
       </ul>
 
-      {totalPages > 1 ? (
-        <nav
-          className="mt-10 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between"
-          aria-label="Pagination de mes événements"
-        >
-          <p className="order-first text-center text-sm text-[#6d6258] sm:order-none sm:text-left">
-            Page{" "}
-            <span className="font-medium text-[#1a120e]">{page}</span> /{" "}
-            {totalPages}
-          </p>
-          <div className="grid grid-cols-2 gap-3 sm:flex sm:items-center">
-            <button
-              type="button"
-              disabled={page <= 1}
-              onClick={() => setPage((current) => Math.max(1, current - 1))}
-              className="h-11 rounded-xl border border-[#e6dfd4] bg-white px-4 text-sm font-medium text-[#1a120e] transition hover:border-[#e24a1b] disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-28"
-            >
-              Précédent
-            </button>
-            <button
-              type="button"
-              disabled={page >= totalPages}
-              onClick={() =>
-                setPage((current) => Math.min(totalPages, current + 1))
-              }
-              className="h-11 rounded-xl bg-[#e24a1b] px-4 text-sm font-semibold text-white transition hover:bg-[#c73d14] disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-28"
-            >
-              Suivant
-            </button>
-          </div>
-        </nav>
-      ) : null}
+      <nav
+        className="mt-10 flex flex-col items-stretch gap-3 border-t border-[#1a120e]/10 pt-8 sm:flex-row sm:items-center sm:justify-between"
+        aria-label="Pagination de mes événements"
+      >
+        <p className="order-first text-center text-sm text-[#6d6258] sm:order-none sm:text-left">
+          {total} événement{total > 1 ? "s" : ""}
+          <span className="mx-2 text-[#e6dfd4]">·</span>
+          Page{" "}
+          <span className="font-medium text-[#1a120e]">{page}</span> /{" "}
+          {totalPages}
+        </p>
+        <div className="grid grid-cols-2 gap-3 sm:flex sm:items-center">
+          <button
+            type="button"
+            disabled={page <= 1}
+            onClick={() => setPage((current) => Math.max(1, current - 1))}
+            className="h-11 rounded-xl border border-[#e6dfd4] bg-white px-4 text-sm font-medium text-[#1a120e] transition hover:border-[#e24a1b] disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-28"
+          >
+            Précédent
+          </button>
+          <button
+            type="button"
+            disabled={page >= totalPages}
+            onClick={() =>
+              setPage((current) => Math.min(totalPages, current + 1))
+            }
+            className="h-11 rounded-xl bg-[#e24a1b] px-4 text-sm font-semibold text-white transition hover:bg-[#c73d14] disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-28"
+          >
+            Suivant
+          </button>
+        </div>
+      </nav>
     </div>
   );
 }
