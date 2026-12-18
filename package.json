@@ -14,6 +14,7 @@
     "test:cov": "pnpm -r test:cov",
     "test:api": "pnpm --filter @eventhub/api-core test",
     "test:schemas": "pnpm --filter @eventhub/schemas test",
+    "test:e2e:api": "pnpm --filter @eventhub/api-core test:e2e",
     "test:web": "pnpm --filter @eventhub/web test",
     "lint": "pnpm -r lint",
     "lint:api": "pnpm --filter @eventhub/api-core lint",
