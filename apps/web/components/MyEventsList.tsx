@@ -1,5 +1,6 @@
 "use client";
 
+import DeleteEventModal from "@/components/DeleteEventModal";
 import MyEventCard from "@/components/MyEventCard";
 import { apiFetch } from "@/lib/auth";
 import { isEventsListResponse, type EventSummary } from "@/lib/events";
@@ -28,6 +29,7 @@ export default function MyEventsList() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>();
+  const [eventToDelete, setEventToDelete] = useState<MyEventItem>();
 
   useEffect(() => {
     let cancelled = false;
@@ -159,7 +161,10 @@ export default function MyEventsList() {
       <ul className="mt-10 grid grid-cols-2 gap-4 lg:grid-cols-4">
         {events.map((event) => (
           <li key={event.id} className="min-w-0">
-            <MyEventCard event={event} />
+            <MyEventCard
+              event={event}
+              onDelete={() => setEventToDelete(event)}
+            />
           </li>
         ))}
       </ul>
@@ -196,6 +201,14 @@ export default function MyEventsList() {
           </button>
         </div>
       </nav>
+
+      {eventToDelete ? (
+        <DeleteEventModal
+          eventTitle={eventToDelete.title}
+          onClose={() => setEventToDelete(undefined)}
+          onConfirm={() => setEventToDelete(undefined)}
+        />
+      ) : null}
     </div>
   );
 }
