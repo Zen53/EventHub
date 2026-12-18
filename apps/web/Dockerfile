@@ -2,7 +2,7 @@
 # Contexte de build : la racine du dépôt (workspace pnpm).
 
 FROM node:24-bookworm-slim AS base
-RUN corepack enable && corepack prepare pnpm@12.11.2 --activate
+RUN corepack enable && corepack prepare pnpm@12.11.2 --activate && pnpm --version
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 
