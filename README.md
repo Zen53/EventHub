@@ -156,6 +156,23 @@ Les helpers de [`apps/web/test/`](apps/web/test) évitent de dépendre de l'API 
 
 Les tests tournent en Europe/Paris par défaut, pour que les dates donnent le même résultat sur toutes les machines et en CI (qui tourne en UTC). Un test qui dépend du fuseau le fixe lui-même avec `withTimeZone()`.
 
+### Tests d'intégration de l'API
+
+Les tests d'intégration envoient de vraies requêtes HTTP à l'API complète (guards, validation, erreurs, cookies) branchée sur une vraie base Postgres. Ils demandent Docker, et pas de base lancée à la main :
+
+```bash
+pnpm test:e2e:api
+```
+
+[Testcontainers](https://node.testcontainers.org/modules/postgresql/) démarre un conteneur `postgres:17-alpine` au début de la suite, y applique les migrations Drizzle, puis l'arrête à la fin. La base du `.env` n'est jamais touchée.
+
+Un test se place dans [`apps/api-core/test/`](apps/api-core/test) et se nomme `*.e2e-spec.ts`. Les fichiers tournent un par un, et les helpers du dossier en couvrent deux familles :
+
+- **l'application** : la démarrer avec la même configuration que `main.ts`, et vider toutes les tables entre deux tests ;
+- **les utilisateurs** : construire un corps d'inscription, ou créer un compte connecté avec son access token et son cookie de refresh token.
+
+Les mails ne sont pas encore couverts : un test qui en envoie un échouera faute de serveur SMTP.
+
 ## Vérifier le code
 
 Depuis la racine :
