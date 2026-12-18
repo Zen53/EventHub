@@ -5,6 +5,8 @@ import {
   eventSchema,
   eventsListResponseSchema,
   listEventsQuerySchema,
+  updateEventBodySchema,
+  updateEventResponseSchema,
 } from '@eventhub/schemas';
 import { HttpStatus, RequestMethod } from '@nestjs/common';
 import {
@@ -74,16 +76,16 @@ function setup() {
     }),
     getById: vi.fn().mockResolvedValue(detail),
     create: vi.fn().mockResolvedValue(created),
+    update: vi.fn().mockResolvedValue(created),
     delete: vi.fn().mockResolvedValue(undefined),
   };
   const controller = new EventsController(events as unknown as EventsService);
   return { controller, events };
 }
 
-function argSchema(
-  method: 'list' | 'getById' | 'create' | 'remove',
-  index = 0,
-) {
+type Handler = 'list' | 'getById' | 'create' | 'update' | 'remove';
+
+function argSchema(method: Handler, index = 0) {
   const args = Object.values(
     Reflect.getMetadata(
       ROUTE_ARGS_METADATA,
@@ -291,6 +293,64 @@ describe('EventsController.create', () => {
   });
 });
 
+describe('EventsController.update', () => {
+  const user = { userId: detail.organizer.id };
+
+  it('updates the event for the connected user and returns the full Event', async () => {
+    const { controller, events } = setup();
+    const body = { title: 'Concert de blues' };
+
+    const response = await controller.update(user, { id: row.id }, body);
+
+    expect(events.update).toHaveBeenCalledWith(
+      detail.organizer.id,
+      row.id,
+      body,
+    );
+    expect(response).toMatchObject({
+      id: row.id,
+      endsAt: '2026-12-05T22:00:00.000Z',
+      organizer: detail.organizer,
+    });
+    expect(updateEventResponseSchema.safeParse(response).success).toBe(true);
+  });
+
+  it.each([
+    [404, 'EVENT_NOT_FOUND'],
+    [403, 'FORBIDDEN'],
+    [400, 'VALIDATION_ERROR'],
+  ] as const)('lets the %i %s of the service through', async (status, code) => {
+    const { controller, events } = setup();
+    events.update.mockRejectedValue(new AppError(code));
+
+    await expect(
+      controller.update(user, { id: row.id }, { title: 'Concert de blues' }),
+    ).rejects.toMatchObject({ status, code });
+  });
+
+  it('validates the params with eventIdParamsSchema and the body with updateEventBodySchema', () => {
+    expect(argSchema('update', 1)).toBe(eventIdParamsSchema);
+    expect(argSchema('update', 2)).toBe(updateEventBodySchema);
+  });
+
+  it.each([
+    [{}, ''],
+    [{ title: 'ab' }, 'title'],
+    [{ status: 'cancelled' }, 'status'],
+  ])('throws 400 VALIDATION_ERROR for %j', async (body, field) => {
+    const promise = createValidationPipe().transform(body, {
+      type: 'body',
+      schema: updateEventBodySchema,
+    });
+
+    await expect(promise).rejects.toMatchObject({
+      status: 400,
+      code: 'VALIDATION_ERROR',
+      details: [expect.objectContaining({ field })],
+    });
+  });
+});
+
 describe('EventsController.remove', () => {
   it('deletes the event for the connected user and returns nothing', async () => {
     const { controller, events } = setup();
@@ -353,7 +413,7 @@ describe('EventsController body validation', () => {
 
 describe('EventsController routing', () => {
   const reflector = new Reflector();
-  const handlerOf = (method: 'list' | 'getById' | 'create' | 'remove') =>
+  const handlerOf = (method: Handler) =>
     Object.getOwnPropertyDescriptor(EventsController.prototype, method)
       ?.value as () => unknown;
   const handler = handlerOf('list');
@@ -379,6 +439,15 @@ describe('EventsController routing', () => {
     expect(reflector.get('method', create)).toBe(RequestMethod.POST);
     expect(reflector.get(HTTP_CODE_METADATA, create)).toBe(HttpStatus.CREATED);
     expect(reflector.get(IS_PUBLIC_KEY, create)).toBeUndefined();
+  });
+
+  it('mounts update on PATCH /events/:id with 200, for connected users only', () => {
+    const update = handlerOf('update');
+
+    expect(reflector.get('path', update)).toBe(':id');
+    expect(reflector.get('method', update)).toBe(RequestMethod.PATCH);
+    expect(reflector.get(HTTP_CODE_METADATA, update)).toBeUndefined();
+    expect(reflector.get(IS_PUBLIC_KEY, update)).toBeUndefined();
   });
 
   it('mounts remove on DELETE /events/:id with 204, for connected users only', () => {

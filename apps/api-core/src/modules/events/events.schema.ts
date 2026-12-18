@@ -50,6 +50,26 @@ export type NewEventRow = typeof events.$inferInsert;
 
 export type EventType = EventRow['type'];
 
+export type EventChanges = Partial<
+  Pick<
+    NewEventRow,
+    | 'title'
+    | 'description'
+    | 'startsAt'
+    | 'endsAt'
+    | 'locationName'
+    | 'locationAddress'
+    | 'city'
+    | 'imageUrl'
+    | 'type'
+  >
+>;
+
+export type EventScheduleRow = Pick<
+  EventRow,
+  'organizerId' | 'startsAt' | 'endsAt'
+>;
+
 export type EventSummaryRow = Pick<
   EventRow,
   'id' | 'title' | 'startsAt' | 'city' | 'imageUrl' | 'type' | 'status'

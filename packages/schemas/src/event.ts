@@ -102,60 +102,96 @@ export const createLocationBodySchema = z.strictObject(
 
 export type CreateLocationBody = z.infer<typeof createLocationBodySchema>;
 
+const eventBodyShape = {
+  title: boundedTextSchema('Le titre', 3, 100),
+  description: boundedTextSchema('La description', 10, 5000),
+  startsAt: isoDateSchema('La date de début').refine(
+    (startsAt) => Date.parse(startsAt) > Date.now(),
+    'La date doit être dans le futur.',
+  ),
+  endsAt: isoDateSchema('La date de fin').nullable().optional(),
+  location: createLocationBodySchema,
+  imageUrl: z
+    .url({
+      protocol: /^https?$/,
+      error: "L'image doit être une URL http(s) valide.",
+    })
+    .nullable()
+    .optional(),
+  type: z.enum(eventTypes, {
+    error: `Le type doit valoir ${eventTypes.join(', ')}.`,
+  }),
+  ticketCategories: z.unknown().optional(),
+  maxTicketsPerReservation: z.unknown().optional(),
+};
+
+const endsAfterStartsAt = (body: {
+  startsAt?: string;
+  endsAt?: string | null;
+}) =>
+  body.endsAt == null ||
+  body.startsAt === undefined ||
+  Date.parse(body.endsAt) > Date.parse(body.startsAt);
+
+export const ENDS_AFTER_STARTS_AT_MESSAGE =
+  'La date de fin doit être postérieure à la date de début.';
+
+const endsAfterStartsAtCheck = {
+  path: ['endsAt'],
+  message: ENDS_AFTER_STARTS_AT_MESSAGE,
+  when: ({ value, issues }: z.core.ParsePayload) =>
+    typeof value === 'object' &&
+    value !== null &&
+    issues.every(
+      (issue) => issue.path?.[0] !== 'startsAt' && issue.path?.[0] !== 'endsAt',
+    ),
+};
+
+const withoutTicketing = <
+  T extends { ticketCategories?: unknown; maxTicketsPerReservation?: unknown },
+>({
+  ticketCategories: _ticketCategories,
+  maxTicketsPerReservation: _maxTicketsPerReservation,
+  ...body
+}: T) => body;
+
 export const createEventBodySchema = z
-  .strictObject(
-    {
-      title: boundedTextSchema('Le titre', 3, 100),
-      description: boundedTextSchema('La description', 10, 5000),
-      startsAt: isoDateSchema('La date de début').refine(
-        (startsAt) => Date.parse(startsAt) > Date.now(),
-        'La date doit être dans le futur.',
-      ),
-      endsAt: isoDateSchema('La date de fin').nullable().optional(),
-      location: createLocationBodySchema,
-      imageUrl: z
-        .url({
-          protocol: /^https?$/,
-          error: "L'image doit être une URL http(s) valide.",
-        })
-        .nullable()
-        .optional(),
-      type: z.enum(eventTypes, {
-        error: `Le type doit valoir ${eventTypes.join(', ')}.`,
-      }),
-      ticketCategories: z.unknown().optional(),
-      maxTicketsPerReservation: z.unknown().optional(),
-    },
-    { error: strictBodyError },
-  )
-  .refine(
-    (body) =>
-      body.endsAt == null || Date.parse(body.endsAt) > Date.parse(body.startsAt),
-    {
-      path: ['endsAt'],
-      message: 'La date de fin doit être postérieure à la date de début.',
-      when: ({ value, issues }) =>
-        typeof value === 'object' &&
-        value !== null &&
-        issues.every(
-          (issue) =>
-            issue.path?.[0] !== 'startsAt' && issue.path?.[0] !== 'endsAt',
-        ),
-    },
-  )
-  .transform(
-    ({
-      ticketCategories: _ticketCategories,
-      maxTicketsPerReservation: _maxTicketsPerReservation,
-      ...body
-    }) => body,
-  );
+  .strictObject(eventBodyShape, { error: strictBodyError })
+  .refine(endsAfterStartsAt, endsAfterStartsAtCheck)
+  .transform(withoutTicketing);
 
 export type CreateEventBody = z.infer<typeof createEventBodySchema>;
 
 export const createEventResponseSchema = eventSchema;
 
 export type CreateEventResponse = z.infer<typeof createEventResponseSchema>;
+
+const eventFields = [
+  'title',
+  'description',
+  'startsAt',
+  'endsAt',
+  'location',
+  'imageUrl',
+  'type',
+] as const;
+
+export const updateEventBodySchema = z
+  .strictObject(eventBodyShape, { error: strictBodyError })
+  .partial()
+  .refine(endsAfterStartsAt, endsAfterStartsAtCheck)
+  .refine((body) => eventFields.some((field) => body[field] !== undefined), {
+    path: [],
+    message: 'Au moins un champ doit être modifié.',
+    when: ({ issues }) => issues.every((issue) => issue.path?.length),
+  })
+  .transform(withoutTicketing);
+
+export type UpdateEventBody = z.infer<typeof updateEventBodySchema>;
+
+export const updateEventResponseSchema = eventSchema;
+
+export type UpdateEventResponse = z.infer<typeof updateEventResponseSchema>;
 
 export const EVENTS_MAX_LIMIT = 50;
 

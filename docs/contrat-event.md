@@ -185,17 +185,30 @@ Utilisée par le catalogue et « Mes événements », qui n'ont besoin que de l'
 - **Réponse `201`** : l'`Event` complet, au même format que `GET /events/{id}`
 - **Erreurs** : `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`
 
-### `PATCH /events/{id}` : modifier un événement (sprint 3)
+### `PATCH /events/{id}` : modifier un événement
 
 - **Authentification** : requise, et seul l'**organisateur** de l'événement peut le modifier
-- **Corps** : n'importe quel sous-ensemble des champs de `POST /events`. Seuls les champs envoyés sont modifiés.
-- **`ticketCategories`** : si le champ est envoyé, il remplace la liste entière.
+- **Corps** : n'importe quel sous-ensemble des champs de `POST /events`, avec les mêmes règles. Seuls les champs envoyés sont modifiés.
+
+```json
+{
+  "title": "Concert de blues",
+  "endsAt": null
+}
+```
+
+- Le corps doit contenir au moins un champ de l'événement. Un champ inconnu est refusé, y compris `status` et `organizer`.
+- `location` se remplace en entier : s'il est envoyé, `name`, `address` et `city` sont tous obligatoires.
+- `endsAt` et `imageUrl` envoyés à `null` sont effacés.
+- Un nouveau `startsAt` doit être dans le futur. La date de fin, envoyée ou déjà enregistrée, doit rester postérieure à la date de début : sinon `400` sur le champ envoyé.
+- **`ticketCategories`** (sprint 3) : d'ici là, accepté sans être validé, puis ignoré, comme `maxTicketsPerReservation`. Ensuite, si le champ est envoyé, il remplace la liste entière.
   - Une catégorie envoyée **avec** son `id` est modifiée.
   - Une catégorie envoyée **sans** `id` est créée.
   - Une catégorie existante absente de la liste est supprimée, sauf si elle a déjà des réservations (`409`).
   - La `capacity` d'une catégorie ne peut pas descendre sous le nombre de places déjà réservées (`409`).
-- **Réponse `200`** : l'`Event` complet mis à jour
-- **Erreurs** : `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`, `403 FORBIDDEN`, `404 EVENT_NOT_FOUND`, `409 TICKETS_ALREADY_SOLD`
+- **Réponse `200`** : l'`Event` complet mis à jour, au même format que `GET /events/{id}`
+- **Erreurs** : `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`, `403 FORBIDDEN`, `404 EVENT_NOT_FOUND`, `409 TICKETS_ALREADY_SOLD` (sprint 3)
+- `404` passe avant `403` : un événement qui n'existe pas renvoie `404` à tout utilisateur connecté.
 
 ### `DELETE /events/{id}` : supprimer un événement (sprint 3)
 
