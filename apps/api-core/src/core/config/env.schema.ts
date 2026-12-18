@@ -19,6 +19,7 @@ export const envVariablesSchema = z.object({
   MAIL_FROM: z.string().trim().min(1),
   WEB_URL: z.url({ protocol: /^https?$/ }).optional(),
   TRUSTED_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
+  APP_VERSION: z.string().trim().min(1).default('dev'),
 });
 
 export const envSchema = envVariablesSchema.transform((env, context) => {

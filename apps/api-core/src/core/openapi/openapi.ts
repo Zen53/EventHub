@@ -36,11 +36,11 @@ const HTTP_METHODS = [
   'trace',
 ] as const;
 
-const buildOpenApiConfig = (): Omit<OpenAPIObject, 'paths'> =>
+const buildOpenApiConfig = (version: string): Omit<OpenAPIObject, 'paths'> =>
   new DocumentBuilder()
     .setTitle('EventHub API')
     .setDescription('API de la plateforme de gestion d’événements EventHub.')
-    .setVersion('0.0.1')
+    .setVersion(version)
     .addBearerAuth()
     .addCookieAuth('refreshToken')
     .addSecurityRequirements('bearer')
@@ -142,7 +142,11 @@ const completeOperation = (
 };
 
 export const createOpenApiDocument = (app: INestApplication): OpenAPIObject => {
-  const document = SwaggerModule.createDocument(app, buildOpenApiConfig());
+  const config = app.get<ConfigService<Env, true>>(ConfigService);
+  const document = SwaggerModule.createDocument(
+    app,
+    buildOpenApiConfig(config.get('APP_VERSION', { infer: true })),
+  );
   const publicByOperationId = publicOperationIds(app);
   for (const pathItem of Object.values(document.paths)) {
     for (const method of HTTP_METHODS) {

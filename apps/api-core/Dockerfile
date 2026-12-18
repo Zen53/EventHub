@@ -25,7 +25,9 @@ FROM build AS deploy
 RUN pnpm --filter @eventhub/api-core deploy --prod --legacy /prod/api-core
 
 FROM node:24-bookworm-slim AS runtime
+ARG APP_VERSION=dev
 ENV NODE_ENV=production
+ENV APP_VERSION=${APP_VERSION}
 WORKDIR /app
 COPY --from=deploy /prod/api-core/package.json package.json
 COPY --from=deploy /prod/api-core/node_modules node_modules
