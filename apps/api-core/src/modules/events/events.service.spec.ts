@@ -13,6 +13,8 @@ function setup(total = 42) {
     findById: vi.fn().mockResolvedValue(detail),
     insert: vi.fn().mockResolvedValue(detail),
     countUpcomingPublished: vi.fn().mockResolvedValue(0),
+    findOrganizerId: vi.fn().mockResolvedValue(null),
+    deleteById: vi.fn().mockResolvedValue(undefined),
   };
   const service = new EventsService(repository as unknown as EventsRepository);
   return { service, repository };
@@ -174,5 +176,46 @@ describe('EventsService.hasUpcomingPublishedEvents', () => {
     await expect(service.hasUpcomingPublishedEvents(organizerId)).resolves.toBe(
       true,
     );
+  });
+});
+
+describe('EventsService.delete', () => {
+  const organizerId = 'a1b2c3d4-0000-4000-8000-000000000001';
+  const otherUserId = 'a1b2c3d4-0000-4000-8000-000000000002';
+
+  it('deletes the event when the user is its organizer', async () => {
+    const { service, repository } = setup();
+    repository.findOrganizerId.mockResolvedValue(organizerId);
+
+    await expect(service.delete(organizerId, row.id)).resolves.toBeUndefined();
+    expect(repository.findOrganizerId).toHaveBeenCalledWith(row.id);
+    expect(repository.deleteById).toHaveBeenCalledWith(row.id);
+  });
+
+  it('throws 404 EVENT_NOT_FOUND when the event does not exist', async () => {
+    const { service, repository } = setup();
+
+    const promise = service.delete(organizerId, row.id);
+
+    await expect(promise).rejects.toBeInstanceOf(AppError);
+    await expect(promise).rejects.toMatchObject({
+      status: 404,
+      code: 'EVENT_NOT_FOUND',
+    });
+    expect(repository.deleteById).not.toHaveBeenCalled();
+  });
+
+  it('throws 403 FORBIDDEN when the user is not the organizer', async () => {
+    const { service, repository } = setup();
+    repository.findOrganizerId.mockResolvedValue(organizerId);
+
+    const promise = service.delete(otherUserId, row.id);
+
+    await expect(promise).rejects.toBeInstanceOf(AppError);
+    await expect(promise).rejects.toMatchObject({
+      status: 403,
+      code: 'FORBIDDEN',
+    });
+    expect(repository.deleteById).not.toHaveBeenCalled();
   });
 });

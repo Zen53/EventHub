@@ -95,6 +95,19 @@ export class EventsRepository {
     return row ?? null;
   }
 
+  async findOrganizerId(id: string): Promise<string | null> {
+    const [row] = await this.db
+      .select({ organizerId: events.organizerId })
+      .from(events)
+      .where(eq(events.id, id))
+      .limit(1);
+    return row?.organizerId ?? null;
+  }
+
+  async deleteById(id: string): Promise<void> {
+    await this.db.delete(events).where(eq(events.id, id));
+  }
+
   async insert(values: NewEventRow): Promise<EventDetailRow | null> {
     const [inserted] = await this.db
       .insert(events)

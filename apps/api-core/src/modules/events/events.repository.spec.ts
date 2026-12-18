@@ -48,13 +48,15 @@ function setup() {
     returning: vi.fn().mockResolvedValue([{ id: row.id }]),
   };
   insertQuery.values.mockReturnValue(insertQuery);
+  const deleteQuery = { where: vi.fn().mockResolvedValue(undefined) };
   const db = {
     select: vi.fn((_columns?: Record<string, unknown>) => selectQuery),
     insert: vi.fn(() => insertQuery),
+    delete: vi.fn(() => deleteQuery),
     $count: vi.fn().mockResolvedValue(7),
   };
   const repository = new EventsRepository(db as unknown as Database);
-  return { repository, db, selectQuery, insertQuery };
+  return { repository, db, selectQuery, insertQuery, deleteQuery };
 }
 
 describe('EventsRepository.findUpcoming', () => {
@@ -234,5 +236,57 @@ describe('EventsRepository.countUpcomingPublished', () => {
       '("events"."organizer_id" = $1 and "events"."status" = $2 and "events"."starts_at" > now())',
     );
     expect(query.params).toEqual([organizerId, 'published']);
+  });
+});
+
+describe('EventsRepository.findOrganizerId', () => {
+  const organizerId = 'a1b2c3d4-0000-4000-8000-000000000001';
+
+  function setupOrganizer(rows: unknown[]) {
+    const context = setup();
+    context.selectQuery.limit.mockResolvedValue(rows);
+    return context;
+  }
+
+  it('returns the organizer id of the event', async () => {
+    const { repository } = setupOrganizer([{ organizerId }]);
+
+    await expect(repository.findOrganizerId(row.id)).resolves.toBe(organizerId);
+  });
+
+  it('returns null when no event has this id', async () => {
+    const { repository } = setupOrganizer([]);
+
+    await expect(repository.findOrganizerId(row.id)).resolves.toBeNull();
+  });
+
+  it('reads only the organizer id of one event by id', async () => {
+    const { repository, db, selectQuery } = setupOrganizer([{ organizerId }]);
+
+    await repository.findOrganizerId(row.id);
+
+    expect(db.select).toHaveBeenCalledWith({
+      organizerId: events.organizerId,
+    });
+    expect(selectQuery.from).toHaveBeenCalledWith(events);
+    const where = selectQuery.where.mock.calls[0]?.[0] as SQL;
+    const query = dialect.sqlToQuery(where);
+    expect(query.sql).toBe('"events"."id" = $1');
+    expect(query.params).toEqual([row.id]);
+    expect(selectQuery.limit).toHaveBeenCalledWith(1);
+  });
+});
+
+describe('EventsRepository.deleteById', () => {
+  it('deletes the event of this id only', async () => {
+    const { repository, db, deleteQuery } = setup();
+
+    await repository.deleteById(row.id);
+
+    expect(db.delete).toHaveBeenCalledWith(events);
+    const where = deleteQuery.where.mock.calls[0]?.[0] as SQL;
+    const query = dialect.sqlToQuery(where);
+    expect(query.sql).toBe('"events"."id" = $1');
+    expect(query.params).toEqual([row.id]);
   });
 });

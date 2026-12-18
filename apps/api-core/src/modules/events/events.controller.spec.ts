@@ -74,12 +74,16 @@ function setup() {
     }),
     getById: vi.fn().mockResolvedValue(detail),
     create: vi.fn().mockResolvedValue(created),
+    delete: vi.fn().mockResolvedValue(undefined),
   };
   const controller = new EventsController(events as unknown as EventsService);
   return { controller, events };
 }
 
-function argSchema(method: 'list' | 'getById' | 'create', index = 0) {
+function argSchema(
+  method: 'list' | 'getById' | 'create' | 'remove',
+  index = 0,
+) {
   const args = Object.values(
     Reflect.getMetadata(
       ROUTE_ARGS_METADATA,
@@ -266,6 +270,33 @@ describe('EventsController.create', () => {
   });
 });
 
+describe('EventsController.remove', () => {
+  it('deletes the event for the connected user and returns nothing', async () => {
+    const { controller, events } = setup();
+
+    await expect(
+      controller.remove({ userId: detail.organizer.id }, { id: row.id }),
+    ).resolves.toBeUndefined();
+    expect(events.delete).toHaveBeenCalledWith(detail.organizer.id, row.id);
+  });
+
+  it.each([
+    [404, 'EVENT_NOT_FOUND'],
+    [403, 'FORBIDDEN'],
+  ] as const)('lets the %i %s of the service through', async (status, code) => {
+    const { controller, events } = setup();
+    events.delete.mockRejectedValue(new AppError(code));
+
+    await expect(
+      controller.remove({ userId: detail.organizer.id }, { id: row.id }),
+    ).rejects.toMatchObject({ status, code });
+  });
+
+  it('validates the params with eventIdParamsSchema', () => {
+    expect(argSchema('remove', 1)).toBe(eventIdParamsSchema);
+  });
+});
+
 describe('EventsController body validation', () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: new Date('2026-11-24T10:00:00Z') });
@@ -301,7 +332,7 @@ describe('EventsController body validation', () => {
 
 describe('EventsController routing', () => {
   const reflector = new Reflector();
-  const handlerOf = (method: 'list' | 'getById' | 'create') =>
+  const handlerOf = (method: 'list' | 'getById' | 'create' | 'remove') =>
     Object.getOwnPropertyDescriptor(EventsController.prototype, method)
       ?.value as () => unknown;
   const handler = handlerOf('list');
@@ -327,6 +358,17 @@ describe('EventsController routing', () => {
     expect(reflector.get('method', create)).toBe(RequestMethod.POST);
     expect(reflector.get(HTTP_CODE_METADATA, create)).toBe(HttpStatus.CREATED);
     expect(reflector.get(IS_PUBLIC_KEY, create)).toBeUndefined();
+  });
+
+  it('mounts remove on DELETE /events/:id with 204, for connected users only', () => {
+    const remove = handlerOf('remove');
+
+    expect(reflector.get('path', remove)).toBe(':id');
+    expect(reflector.get('method', remove)).toBe(RequestMethod.DELETE);
+    expect(reflector.get(HTTP_CODE_METADATA, remove)).toBe(
+      HttpStatus.NO_CONTENT,
+    );
+    expect(reflector.get(IS_PUBLIC_KEY, remove)).toBeUndefined();
   });
 
   it('is registered in EventsModule', () => {
