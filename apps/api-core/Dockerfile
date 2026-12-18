@@ -2,8 +2,12 @@
 # Contexte de build : la racine du dépôt (workspace pnpm).
 
 FROM node:24-bookworm-slim AS base
-RUN corepack enable && corepack prepare pnpm@12.11.2 --activate
+RUN corepack enable && corepack prepare pnpm@12.11.2 --activate && pnpm --version
 WORKDIR /app
+
+# --- Dev : outils pour compose.dev.yaml, le code est monté depuis la machine ---
+FROM base AS dev
+RUN apt-get update && apt-get install -y --no-install-recommends procps && rm -rf /var/lib/apt/lists/*
 
 # --- Build : dépendances du workspace, schémas partagés puis API ---
 FROM base AS build

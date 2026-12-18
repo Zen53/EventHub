@@ -28,27 +28,48 @@ EventHub est une plateforme de billetterie d'événements. Les visiteurs y déco
 
 ## Lancer le projet avec Docker
 
-Prérequis : Docker avec Compose.
+Prérequis : Docker avec Compose. Deux fichiers Compose, chacun avec son script pnpm, qui accepte toutes les commandes de `docker compose` (`up`, `down`, `logs`, `restart`…).
+
+Les identifiants de la base et le secret des jetons d'accès se lisent dans un `.env` à la racine, jamais commité. Compose refuse de démarrer s'il en manque un :
 
 ```bash
-docker compose up --build
+cp .env.example .env
 ```
 
-Compose démarre PostgreSQL et Mailpit, applique les migrations, charge les données de démo, puis lance l'API et le front.
+Remplacer ensuite les valeurs de `.env`, par exemple avec `openssl rand -hex 24` pour le mot de passe et `openssl rand -base64 48` pour le secret.
+
+### Développement : `compose.dev.yaml`
+
+```bash
+pnpm docker:dev up
+```
+
+Compose installe les dépendances du workspace dans des volumes Docker, démarre PostgreSQL et Mailpit, applique les migrations (`pnpm db:migrate`), charge les données de démo, puis lance l'API (`nest start --watch`), le front (`next dev`) et la compilation des schémas en continu. Le code est monté depuis la machine : une modification de l'API ou du front est prise en compte en quelques secondes, sans reconstruire d'image.
 
 - Front : http://localhost:3000
 - API : http://localhost:3001 (documentation OpenAPI sur http://localhost:3001/docs)
 - Emails : http://localhost:8052 (Mailpit capture les emails envoyés par l'API, aucun ne part vers l'extérieur)
+- Base : `localhost:5433`, avec les identifiants de `.env`, pour un client SQL ou Drizzle Studio
 
-Pour repartir d'une base vide :
+L'API ne surveille que ses propres sources : après une modification de `packages/schemas`, la relancer avec `pnpm docker:dev restart api`. Après un changement de dépendances, relancer `pnpm docker:dev up` réinstalle le workspace.
+
+Pour repartir d'une base vide, et de dépendances réinstallées :
 
 ```bash
-docker compose down -v
+pnpm docker:dev down -v
 ```
+
+### Images de production : `compose.production.yaml`
+
+```bash
+pnpm docker:prod up --build
+```
+
+Lance la même stack à partir des images de production (stage `runtime` des Dockerfiles), construites en local, avec Mailpit et les données de démo. Il utilise les mêmes ports que la stack de développement : arrêter l'une avant de lancer l'autre.
 
 ## Lancer le projet en local
 
-Prérequis : Node 22.12 ou plus récent (24 recommandé), pnpm 12, un PostgreSQL local et Docker pour Mailpit.
+Prérequis : Node 22.12 ou plus récent (24 recommandé), pnpm 12, et Docker pour PostgreSQL et Mailpit (ou un PostgreSQL local).
 
 ### 1. Installer
 
@@ -64,16 +85,16 @@ pnpm install
 cp apps/api-core/.env.example apps/api-core/.env
 ```
 
-Dans `apps/api-core/.env`, renseigner `DATABASE_URL` avec l'URL de votre base PostgreSQL et `JWT_ACCESS_SECRET` avec un secret d'au moins 32 caractères, par exemple généré avec :
+Dans `apps/api-core/.env`, renseigner `DATABASE_URL` avec l'URL de votre base PostgreSQL (celle de la stack de développement : `postgres://<POSTGRES_USER>:<POSTGRES_PASSWORD>@localhost:5433/<POSTGRES_DB>`, avec les valeurs du `.env` racine) et `JWT_ACCESS_SECRET` avec un secret d'au moins 32 caractères, par exemple généré avec :
 
 ```bash
 openssl rand -base64 48
 ```
 
-`SMTP_URL` et `MAIL_FROM` sont déjà réglés pour Mailpit, qui capture les emails envoyés par l'API. `WEB_URL` est l'adresse du front, vers laquelle pointent les liens envoyés par email ; en développement, elle vaut `http://localhost:3000` si elle est absente. Pour le lancer seul :
+`SMTP_URL` et `MAIL_FROM` sont déjà réglés pour Mailpit, qui capture les emails envoyés par l'API. `WEB_URL` est l'adresse du front, vers laquelle pointent les liens envoyés par email ; en développement, elle vaut `http://localhost:3000` si elle est absente. Pour lancer seulement la base et Mailpit :
 
 ```bash
-docker compose up -d mailpit
+pnpm docker:dev up -d db mailpit
 ```
 
 Les emails s'affichent sur http://localhost:8052.

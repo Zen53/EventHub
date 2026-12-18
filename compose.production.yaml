@@ -1,29 +1,20 @@
-# Lance tout le projet
-#   Front : http://localhost:3000
-#   API   : http://localhost:3001 (doc OpenAPI : /docs)
-#   Mails : http://localhost:8052 (boîte Mailpit)
 name: eventhub
 
 services:
   db:
     image: postgres:17-alpine
     environment:
-      POSTGRES_USER: eventhub
-      POSTGRES_PASSWORD: eventhub
-      POSTGRES_DB: eventhub
+      POSTGRES_USER: ${POSTGRES_USER:?Renseigner POSTGRES_USER dans .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Renseigner POSTGRES_PASSWORD dans .env}
+      POSTGRES_DB: ${POSTGRES_DB:?Renseigner POSTGRES_DB dans .env}
     volumes:
       - db-data:/var/lib/postgresql/data
-    # Port non publié.
-    # Pour s'y connecter depuis la machine, décommenter :
-    # ports:
-    #   - "5433:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U eventhub -d eventhub"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 2s
       timeout: 5s
       retries: 30
 
-  # Capture les emails envoyés par l'API ; rien ne part vers l'extérieur.
   mailpit:
     image: axllent/mailpit:v1.21
     ports:
@@ -38,7 +29,7 @@ services:
       dockerfile: apps/api-core/Dockerfile
       target: migrate
     environment:
-      DATABASE_URL: postgres://eventhub:eventhub@db:5432/eventhub
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
     depends_on:
       db:
         condition: service_healthy
@@ -51,7 +42,7 @@ services:
       target: migrate
     command: ["pnpm", "db:seed"]
     environment:
-      DATABASE_URL: postgres://eventhub:eventhub@db:5432/eventhub
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -65,12 +56,9 @@ services:
     environment:
       NODE_ENV: development
       PORT: 3001
-      DATABASE_URL: postgres://eventhub:eventhub@db:5432/eventhub
-      # Secret de développement local uniquement. Pour en utiliser un autre :
-      # JWT_ACCESS_SECRET=$(openssl rand -base64 48) docker compose up
-      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-local-docker-dev-secret-do-not-use-in-production}
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Renseigner JWT_ACCESS_SECRET dans .env}
       SMTP_URL: smtp://mailpit:1025
-      # Mailpit ne propose pas STARTTLS, exigé par défaut hors localhost.
       SMTP_STARTTLS: opportunistic
       MAIL_FROM: EventHub <no-reply@eventhub.local>
       WEB_URL: http://localhost:3000
