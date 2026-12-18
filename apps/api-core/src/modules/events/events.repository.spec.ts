@@ -49,14 +49,29 @@ function setup() {
   };
   insertQuery.values.mockReturnValue(insertQuery);
   const deleteQuery = { where: vi.fn().mockResolvedValue(undefined) };
+  const updateQuery = {
+    set: vi.fn(),
+    where: vi.fn(),
+    returning: vi.fn().mockResolvedValue([{ id: row.id }]),
+  };
+  updateQuery.set.mockReturnValue(updateQuery);
+  updateQuery.where.mockReturnValue(updateQuery);
   const db = {
     select: vi.fn((_columns?: Record<string, unknown>) => selectQuery),
     insert: vi.fn(() => insertQuery),
     delete: vi.fn(() => deleteQuery),
+    update: vi.fn(() => updateQuery),
     $count: vi.fn().mockResolvedValue(7),
   };
   const repository = new EventsRepository(db as unknown as Database);
-  return { repository, db, selectQuery, insertQuery, deleteQuery };
+  return {
+    repository,
+    db,
+    selectQuery,
+    insertQuery,
+    deleteQuery,
+    updateQuery,
+  };
 }
 
 describe('EventsRepository.findUpcoming', () => {
@@ -327,5 +342,89 @@ describe('EventsRepository.deleteById', () => {
     const query = dialect.sqlToQuery(where);
     expect(query.sql).toBe('"events"."id" = $1');
     expect(query.params).toEqual([row.id]);
+  });
+});
+
+describe('EventsRepository.findScheduleById', () => {
+  const schedule = {
+    organizerId: 'a1b2c3d4-0000-4000-8000-000000000001',
+    startsAt: new Date('2026-12-05T19:30:00Z'),
+    endsAt: null,
+  };
+
+  function setupSchedule(rows: unknown[]) {
+    const context = setup();
+    context.selectQuery.limit.mockResolvedValue(rows);
+    return context;
+  }
+
+  it('returns the organizer and the dates of the event', async () => {
+    const { repository } = setupSchedule([schedule]);
+
+    await expect(repository.findScheduleById(row.id)).resolves.toBe(schedule);
+  });
+
+  it('returns null when no event has this id', async () => {
+    const { repository } = setupSchedule([]);
+
+    await expect(repository.findScheduleById(row.id)).resolves.toBeNull();
+  });
+
+  it('reads only the organizer and the dates of one event by id', async () => {
+    const { repository, db, selectQuery } = setupSchedule([schedule]);
+
+    await repository.findScheduleById(row.id);
+
+    expect(db.select).toHaveBeenCalledWith({
+      organizerId: events.organizerId,
+      startsAt: events.startsAt,
+      endsAt: events.endsAt,
+    });
+    expect(selectQuery.from).toHaveBeenCalledWith(events);
+    const where = selectQuery.where.mock.calls[0]?.[0] as SQL;
+    const query = dialect.sqlToQuery(where);
+    expect(query.sql).toBe('"events"."id" = $1');
+    expect(query.params).toEqual([row.id]);
+    expect(selectQuery.limit).toHaveBeenCalledWith(1);
+  });
+});
+
+describe('EventsRepository.update', () => {
+  const changes = { title: 'Concert de blues', endsAt: null };
+
+  function setupUpdate(rows: unknown[]) {
+    const context = setup();
+    context.selectQuery.limit.mockResolvedValue(rows);
+    return context;
+  }
+
+  it('sets the changes on the event of this id only', async () => {
+    const { repository, db, updateQuery } = setupUpdate([detail]);
+
+    await repository.update(row.id, changes);
+
+    expect(db.update).toHaveBeenCalledWith(events);
+    expect(updateQuery.set).toHaveBeenCalledWith(changes);
+    const where = updateQuery.where.mock.calls[0]?.[0] as SQL;
+    const query = dialect.sqlToQuery(where);
+    expect(query.sql).toBe('"events"."id" = $1');
+    expect(query.params).toEqual([row.id]);
+    expect(updateQuery.returning).toHaveBeenCalledWith({ id: events.id });
+  });
+
+  it('returns the updated event read back with its organizer', async () => {
+    const { repository, selectQuery } = setupUpdate([detail]);
+
+    await expect(repository.update(row.id, changes)).resolves.toBe(detail);
+    const [table] = selectQuery.innerJoin.mock.calls[0] as [unknown];
+    expect(table).toBe(users);
+  });
+
+  it('returns null when no event has this id', async () => {
+    const { repository, db, updateQuery } = setupUpdate([detail]);
+    updateQuery.returning.mockResolvedValue([]);
+
+    await expect(repository.update(row.id, changes)).resolves.toBeNull();
+    expect(db.select).not.toHaveBeenCalled();
   });
 });

@@ -14,6 +14,8 @@ function setup(total = 42) {
     insert: vi.fn().mockResolvedValue(detail),
     countUpcomingPublished: vi.fn().mockResolvedValue(0),
     findOrganizerIdByEventId: vi.fn().mockResolvedValue(null),
+    findScheduleById: vi.fn().mockResolvedValue(null),
+    update: vi.fn().mockResolvedValue(detail),
     deleteById: vi.fn().mockResolvedValue(undefined),
   };
   const service = new EventsService(repository as unknown as EventsRepository);
@@ -239,5 +241,145 @@ describe('EventsService.delete', () => {
       code: 'FORBIDDEN',
     });
     expect(repository.deleteById).not.toHaveBeenCalled();
+  });
+});
+
+describe('EventsService.update', () => {
+  const organizerId = 'a1b2c3d4-0000-4000-8000-000000000001';
+  const otherUserId = 'a1b2c3d4-0000-4000-8000-000000000002';
+  const schedule = {
+    organizerId,
+    startsAt: new Date('2026-12-05T19:30:00Z'),
+    endsAt: new Date('2026-12-05T22:00:00Z'),
+  };
+
+  function setupUpdate(current: typeof schedule | null = schedule) {
+    const context = setup();
+    context.repository.findScheduleById.mockResolvedValue(current);
+    return context;
+  }
+
+  it('updates only the sent fields and returns the updated event', async () => {
+    const { service, repository } = setupUpdate();
+
+    await expect(
+      service.update(organizerId, row.id, { title: 'Concert de blues' }),
+    ).resolves.toBe(detail);
+    expect(repository.findScheduleById).toHaveBeenCalledWith(row.id);
+    expect(repository.update).toHaveBeenCalledWith(row.id, {
+      title: 'Concert de blues',
+    });
+  });
+
+  it('maps the location and converts the dates', async () => {
+    const { service, repository } = setupUpdate();
+
+    await service.update(organizerId, row.id, {
+      startsAt: '2026-12-06T19:30:00Z',
+      endsAt: '2026-12-06T22:00:00Z',
+      location: { name: 'Zénith', address: '1 rue du Zénith', city: 'Paris' },
+    });
+
+    expect(repository.update).toHaveBeenCalledWith(row.id, {
+      startsAt: new Date('2026-12-06T19:30:00Z'),
+      endsAt: new Date('2026-12-06T22:00:00Z'),
+      locationName: 'Zénith',
+      locationAddress: '1 rue du Zénith',
+      city: 'Paris',
+    });
+  });
+
+  it('clears endsAt and imageUrl sent as null', async () => {
+    const { service, repository } = setupUpdate();
+
+    await service.update(organizerId, row.id, { endsAt: null, imageUrl: null });
+
+    expect(repository.update).toHaveBeenCalledWith(row.id, {
+      endsAt: null,
+      imageUrl: null,
+    });
+  });
+
+  it('accepts a new startsAt after the stored endsAt when endsAt is cleared', async () => {
+    const { service, repository } = setupUpdate();
+
+    await service.update(organizerId, row.id, {
+      startsAt: '2026-12-07T19:30:00Z',
+      endsAt: null,
+    });
+
+    expect(repository.update).toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      { startsAt: '2026-12-05T22:00:00Z' },
+      'startsAt',
+      'La date de début doit être antérieure à la date de fin.',
+    ],
+    [
+      { endsAt: '2026-12-05T19:00:00Z' },
+      'endsAt',
+      'La date de fin doit être postérieure à la date de début.',
+    ],
+  ])(
+    'throws 400 VALIDATION_ERROR when %j ends the event before it starts',
+    async (body, field, message) => {
+      const { service, repository } = setupUpdate();
+
+      await expect(
+        service.update(organizerId, row.id, body),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: 'VALIDATION_ERROR',
+        details: [{ field, message }],
+      });
+      expect(repository.update).not.toHaveBeenCalled();
+    },
+  );
+
+  it('throws 404 EVENT_NOT_FOUND when the event does not exist', async () => {
+    const { service, repository } = setupUpdate(null);
+
+    const promise = service.update(organizerId, row.id, { title: 'Blues' });
+
+    await expect(promise).rejects.toBeInstanceOf(AppError);
+    await expect(promise).rejects.toMatchObject({
+      status: 404,
+      code: 'EVENT_NOT_FOUND',
+    });
+    expect(repository.update).not.toHaveBeenCalled();
+  });
+
+  it('throws 403 FORBIDDEN when the user is not the organizer', async () => {
+    const { service, repository } = setupUpdate();
+
+    const promise = service.update(otherUserId, row.id, { title: 'Blues' });
+
+    await expect(promise).rejects.toBeInstanceOf(AppError);
+    await expect(promise).rejects.toMatchObject({
+      status: 403,
+      code: 'FORBIDDEN',
+    });
+    expect(repository.update).not.toHaveBeenCalled();
+  });
+
+  it('checks the organizer before the dates', async () => {
+    const { service } = setupUpdate();
+
+    await expect(
+      service.update(otherUserId, row.id, {
+        endsAt: '2026-12-05T19:00:00Z',
+      }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  });
+
+  it('throws 404 EVENT_NOT_FOUND when the event is deleted meanwhile', async () => {
+    const { service, repository } = setupUpdate();
+    repository.update.mockResolvedValue(null);
+
+    await expect(
+      service.update(organizerId, row.id, { title: 'Blues' }),
+    ).rejects.toMatchObject({ status: 404, code: 'EVENT_NOT_FOUND' });
   });
 });

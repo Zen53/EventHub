@@ -3,7 +3,9 @@ import { and, asc, eq, gt, gte, ilike, lt, sql } from 'drizzle-orm';
 import { type Database, InjectDatabase } from '../../core/database/index.js';
 import { users } from '../users/users.schema.js';
 import {
+  type EventChanges,
   type EventDetailRow,
+  type EventScheduleRow,
   type EventSummaryRow,
   type EventType,
   events,
@@ -117,6 +119,31 @@ export class EventsRepository {
       .where(eq(events.id, eventId))
       .limit(1);
     return row?.organizerId ?? null;
+  }
+
+  async findScheduleById(id: string): Promise<EventScheduleRow | null> {
+    const [row] = await this.db
+      .select({
+        organizerId: events.organizerId,
+        startsAt: events.startsAt,
+        endsAt: events.endsAt,
+      })
+      .from(events)
+      .where(eq(events.id, id))
+      .limit(1);
+    return row ?? null;
+  }
+
+  async update(
+    id: string,
+    changes: EventChanges,
+  ): Promise<EventDetailRow | null> {
+    const [updated] = await this.db
+      .update(events)
+      .set(changes)
+      .where(eq(events.id, id))
+      .returning({ id: events.id });
+    return updated ? this.findById(updated.id) : null;
   }
 
   async deleteById(id: string): Promise<void> {

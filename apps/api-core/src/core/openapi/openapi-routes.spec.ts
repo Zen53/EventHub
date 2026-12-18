@@ -446,6 +446,36 @@ describe('OpenAPI documentation of the auth and /me routes', () => {
     expectErrorResponse(route, '401', 'UNAUTHORIZED');
   });
 
+  it('documents PATCH /events/{id} for the organizer, with the updated Event', () => {
+    const route: Route = ['patch', '/events/{id}'];
+    const { tags, security, summary, parameters, requestBody } =
+      operation(route);
+
+    expect(tags).toEqual(['Events']);
+    expect(security).toBeUndefined();
+    expect(summary).toBe('Modifier un événement');
+    expect(Object.keys(operation(route).responses).sort()).toEqual([
+      '200',
+      '400',
+      '401',
+      '403',
+      '404',
+    ]);
+    expect(
+      (parameters ?? []).map((parameter) =>
+        'name' in parameter ? [parameter.name, parameter.in] : [],
+      ),
+    ).toEqual([['id', 'path']]);
+    expect(requestBody).toBeDefined();
+    expect(propertiesOf(jsonSchema(route, '200'))).toEqual(
+      expect.arrayContaining(['id', 'status', 'location', 'organizer']),
+    );
+    expectErrorResponse(route, '400', 'VALIDATION_ERROR');
+    expectErrorResponse(route, '401', 'UNAUTHORIZED');
+    expectErrorResponse(route, '403', 'FORBIDDEN');
+    expectErrorResponse(route, '404', 'EVENT_NOT_FOUND');
+  });
+
   it('declares the shared ErrorResponse component once', () => {
     expect(document.components?.schemas).toHaveProperty('ErrorResponse');
   });

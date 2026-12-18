@@ -8,6 +8,9 @@ import {
   eventsListResponseSchema,
   type ListEventsQuery,
   listEventsQuerySchema,
+  type UpdateEventBody,
+  updateEventBodySchema,
+  updateEventResponseSchema,
 } from '@eventhub/schemas';
 import {
   Body,
@@ -17,6 +20,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   Post,
   Query,
 } from '@nestjs/common';
@@ -71,6 +75,21 @@ export class EventsController {
     @Body({ schema: createEventBodySchema }) body: CreateEventBody,
   ) {
     return toEvent(await this.events.create(userId, body));
+  }
+
+  @ApiEndpoint('Modifier un événement', {
+    description:
+      'Seul l’organisateur de l’événement peut le modifier. Seuls les champs envoyés sont modifiés, et le lieu se remplace en entier. Une nouvelle date de début doit être dans le futur, et la date de fin doit rester après la date de début.',
+    response: updateEventResponseSchema,
+    errors: ['VALIDATION_ERROR', 'FORBIDDEN', 'EVENT_NOT_FOUND'],
+  })
+  @Patch(':id')
+  async update(
+    @CurrentUser() { userId }: AuthenticatedUser,
+    @Param({ schema: eventIdParamsSchema }) { id }: EventIdParams,
+    @Body({ schema: updateEventBodySchema }) body: UpdateEventBody,
+  ) {
+    return toEvent(await this.events.update(userId, id, body));
   }
 
   @ApiEndpoint('Supprimer un événement', {
