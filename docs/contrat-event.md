@@ -24,9 +24,9 @@
 | `imageUrl`    | string (URL)      | non         | URL http(s) valide                            | client     |
 | `type`        | string (enum)     | oui         | `concert`, `theatre`, `sport`, `conference`, `festival`, `other` | client |
 | `status`      | string (enum)     | oui         | `published` ou `cancelled`. Vaut `published` à la création. | back |
-| `ticketCategories` | `TicketCategory[]` | oui (sprint 3) | Au moins 1 catégorie, 10 au maximum, noms uniques dans l'événement | client |
-| `totalCapacity` | entier          | oui (sprint 3) | Somme des `capacity` des catégories       | back       |
-| `maxTicketsPerReservation` | entier | oui (sprint 3) | 1 à 10. Défaut : `4`                      | client     |
+| `ticketCategories` | `TicketCategory[]` | oui (sprint 5) | Au moins 1 catégorie, 10 au maximum, noms uniques dans l'événement | client |
+| `totalCapacity` | entier          | oui (sprint 5) | Somme des `capacity` des catégories       | back       |
+| `maxTicketsPerReservation` | entier | oui (sprint 5) | 1 à 10. Défaut : `4`                      | client     |
 | `organizer`   | `Organizer`       | oui         | L'utilisateur connecté au moment de la création | back     |
 | `createdAt`   | string (ISO 8601) | oui         |                                               | back       |
 | `updatedAt`   | string (ISO 8601) | oui         |                                               | back       |
@@ -78,7 +78,7 @@ Utilisée par le catalogue et « Mes événements », qui n'ont besoin que de l'
 | `minPriceCents` | entier        |
 
 > Les champs de billetterie (catégories, prix, places, capacité) ne font **pas** partie de ce contrat.
-> Ils seront définis dans le contrat Billetterie (sprint 3) et exposés par `GET /events/{id}/ticketing`.
+> Ils seront définis dans le contrat Billetterie (sprint 5) et exposés par `GET /events/{id}/ticketing`.
 
 ## Endpoints
 
@@ -157,7 +157,7 @@ Utilisée par le catalogue et « Mes événements », qui n'ont besoin que de l'
 
 - **Erreurs** : `400 VALIDATION_ERROR` (l'`id` n'est pas un UUID), `404 EVENT_NOT_FOUND`
 - Les événements passés et annulés sont renvoyés, avec leur `status`.
-- Les champs de billetterie (`ticketCategories`, `totalCapacity`, `maxTicketsPerReservation`) arrivent au sprint 3 et ne sont pas encore renvoyés.
+- Les champs de billetterie (`ticketCategories`, `totalCapacity`, `maxTicketsPerReservation`) arrivent au sprint 5 et ne sont pas encore renvoyés.
 
 ### `POST /events` : créer un événement
 
@@ -181,7 +181,7 @@ Utilisée par le catalogue et « Mes événements », qui n'ont besoin que de l'
 ```
 
 - `endsAt` et `imageUrl` peuvent être omis ou valoir `null`. Un champ inconnu est refusé, y compris `status` et `organizer`.
-- Les champs de billetterie (`ticketCategories`, `maxTicketsPerReservation`) arrivent au sprint 3 : d'ici là, ils sont acceptés sans être validés, puis ignorés par l'API.
+- Les champs de billetterie (`ticketCategories`, `maxTicketsPerReservation`) arrivent au sprint 5 : d'ici là, ils sont acceptés sans être validés, puis ignorés par l'API.
 - **Réponse `201`** : l'`Event` complet, au même format que `GET /events/{id}`
 - **Erreurs** : `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`
 
@@ -201,16 +201,15 @@ Utilisée par le catalogue et « Mes événements », qui n'ont besoin que de l'
 - `location` se remplace en entier : s'il est envoyé, `name`, `address` et `city` sont tous obligatoires.
 - `endsAt` et `imageUrl` envoyés à `null` sont effacés.
 - Un nouveau `startsAt` doit être dans le futur. La date de fin, envoyée ou déjà enregistrée, doit rester postérieure à la date de début : sinon `400` sur le champ envoyé.
-- **`ticketCategories`** (sprint 3) : d'ici là, accepté sans être validé, puis ignoré, comme `maxTicketsPerReservation`. Ensuite, si le champ est envoyé, il remplace la liste entière.
+- **`ticketCategories`** (sprint 5) : d'ici là, accepté sans être validé, puis ignoré, comme `maxTicketsPerReservation`. Ensuite, si le champ est envoyé, il remplace la liste entière.
   - Une catégorie envoyée **avec** son `id` est modifiée.
   - Une catégorie envoyée **sans** `id` est créée.
   - Une catégorie existante absente de la liste est supprimée, sauf si elle a déjà des réservations (`409`).
   - La `capacity` d'une catégorie ne peut pas descendre sous le nombre de places déjà réservées (`409`).
 - **Réponse `200`** : l'`Event` complet mis à jour, au même format que `GET /events/{id}`
-- **Erreurs** : `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`, `403 FORBIDDEN`, `404 EVENT_NOT_FOUND`, `409 TICKETS_ALREADY_SOLD` (sprint 3)
-- `404` passe avant `403` : un événement qui n'existe pas renvoie `404` à tout utilisateur connecté.
+- **Erreurs** : `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`, `403 FORBIDDEN`, `404 EVENT_NOT_FOUND`, `409 TICKETS_ALREADY_SOLD` (sprint 5)
 
-### `DELETE /events/{id}` : supprimer un événement (sprint 3)
+### `DELETE /events/{id}` : supprimer un événement
 
 - **Authentification** : requise, et seul l'**organisateur** de l'événement peut le supprimer
 - **Réponse `204`** : sans corps
