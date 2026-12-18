@@ -12,5 +12,16 @@ export default defineConfig({
     include: ["**/*.spec.{ts,tsx}"],
     exclude: ["node_modules/**", ".next/**"],
     setupFiles: ["./test/setup.ts"],
+    coverage: {
+      provider: "v8",
+      include: [
+        "app/**/*.{ts,tsx}",
+        "components/**/*.{ts,tsx}",
+        "lib/**/*.{ts,tsx}",
+      ],
+      exclude: ["**/*.spec.{ts,tsx}"],
+      reporter: ["text", "json-summary", "json"],
+      reportOnFailure: true,
+    },
   },
 });
