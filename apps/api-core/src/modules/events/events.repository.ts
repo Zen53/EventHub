@@ -95,7 +95,7 @@ export class EventsRepository {
     return row ?? null;
   }
 
-  async findOrganizerId(id: string): Promise<string | null> {
+  async findOrganizerIdById(id: string): Promise<string | null> {
     const [row] = await this.db
       .select({ organizerId: events.organizerId })
       .from(events)

@@ -13,7 +13,7 @@ function setup(total = 42) {
     findById: vi.fn().mockResolvedValue(detail),
     insert: vi.fn().mockResolvedValue(detail),
     countUpcomingPublished: vi.fn().mockResolvedValue(0),
-    findOrganizerId: vi.fn().mockResolvedValue(null),
+    findOrganizerIdById: vi.fn().mockResolvedValue(null),
     deleteById: vi.fn().mockResolvedValue(undefined),
   };
   const service = new EventsService(repository as unknown as EventsRepository);
@@ -185,10 +185,10 @@ describe('EventsService.delete', () => {
 
   it('deletes the event when the user is its organizer', async () => {
     const { service, repository } = setup();
-    repository.findOrganizerId.mockResolvedValue(organizerId);
+    repository.findOrganizerIdById.mockResolvedValue(organizerId);
 
     await expect(service.delete(organizerId, row.id)).resolves.toBeUndefined();
-    expect(repository.findOrganizerId).toHaveBeenCalledWith(row.id);
+    expect(repository.findOrganizerIdById).toHaveBeenCalledWith(row.id);
     expect(repository.deleteById).toHaveBeenCalledWith(row.id);
   });
 
@@ -207,7 +207,7 @@ describe('EventsService.delete', () => {
 
   it('throws 403 FORBIDDEN when the user is not the organizer', async () => {
     const { service, repository } = setup();
-    repository.findOrganizerId.mockResolvedValue(organizerId);
+    repository.findOrganizerIdById.mockResolvedValue(organizerId);
 
     const promise = service.delete(otherUserId, row.id);
 
