@@ -1,3 +1,4 @@
+import { eventSchema, type Event } from "@eventhub/schemas";
 import { cache } from "react";
 
 const apiUrl = () => process.env.API_URL ?? "http://localhost:3001";
@@ -10,19 +11,7 @@ export type EventSummary = {
   imageUrl: string | null;
 };
 
-export type EventDetail = {
-  id: string;
-  title: string;
-  description: string;
-  startsAt: string;
-  endsAt: string | null;
-  location: {
-    name: string;
-    address: string;
-    city: string;
-  };
-  imageUrl: string | null;
-};
+export type EventDetail = Event;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -36,29 +25,6 @@ function isEventSummary(value: unknown): value is EventSummary {
     typeof value.startsAt === "string" &&
     typeof value.city === "string" &&
     (value.imageUrl === null || typeof value.imageUrl === "string")
-  );
-}
-
-function isEventDetail(value: unknown): value is EventDetail {
-  if (!isRecord(value) || !isRecord(value.location)) return false;
-  const endsAtOk =
-    value.endsAt === undefined ||
-    value.endsAt === null ||
-    typeof value.endsAt === "string";
-  const imageOk =
-    value.imageUrl === undefined ||
-    value.imageUrl === null ||
-    typeof value.imageUrl === "string";
-  return (
-    typeof value.id === "string" &&
-    typeof value.title === "string" &&
-    typeof value.description === "string" &&
-    typeof value.startsAt === "string" &&
-    endsAtOk &&
-    typeof value.location.name === "string" &&
-    typeof value.location.address === "string" &&
-    typeof value.location.city === "string" &&
-    imageOk
   );
 }
 
@@ -86,7 +52,6 @@ export function isEventsListResponse(
   );
 }
 
-/** `GET /events/{id}` — côté serveur (RSC). */
 export const getEventById = cache(
   async (id: string): Promise<EventDetail | null> => {
     const response = await fetch(`${apiUrl()}/events/${id}`, {
@@ -102,14 +67,11 @@ export const getEventById = cache(
     }
 
     const json: unknown = await response.json();
-    if (!isEventDetail(json)) {
+    const parsed = eventSchema.safeParse(json);
+    if (!parsed.success) {
       throw new Error("EVENT_INVALID_PAYLOAD");
     }
 
-    return {
-      ...json,
-      endsAt: json.endsAt ?? null,
-      imageUrl: json.imageUrl ?? null,
-    };
+    return parsed.data;
   },
 );

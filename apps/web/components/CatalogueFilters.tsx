@@ -28,11 +28,9 @@ const fieldClass =
   "h-12 w-full rounded-xl border border-[#e6dfd4] bg-white px-4 text-sm text-[#1a120e] outline-none transition placeholder:text-[#b3a79c] focus:border-[#e24a1b]";
 
 type CatalogueFiltersProps = {
-  /** Prêt pour EV-107 : le parent pourra réagir aux changements. */
   onChange?: (filters: CatalogueFilterValues) => void;
 };
 
-/** Barre de filtres du catalogue : catégorie, date, lieu (EV-106). */
 export default function CatalogueFilters({ onChange }: CatalogueFiltersProps) {
   const [filters, setFilters] = useState<CatalogueFilterValues>(emptyFilters);
 
