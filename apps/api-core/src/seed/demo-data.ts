@@ -1,5 +1,5 @@
-import type { NewEventRow } from '../../src/modules/events/events.schema.js';
-import type { NewUserRow } from '../../src/modules/users/users.schema.js';
+import type { NewEventRow } from '../modules/events/events.schema.js';
+import type { NewUserRow } from '../modules/users/users.schema.js';
 
 export const DEMO_ORGANIZER_ID = '00000000-0000-4000-8000-000000000001';
 

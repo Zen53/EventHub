@@ -2,11 +2,11 @@ import { existsSync } from 'node:fs';
 import { eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
-import { envVariablesSchema } from '../../src/core/config/env.schema.js';
-import { runMigrations } from '../../src/core/database/migrations.js';
-import { events } from '../../src/modules/events/events.schema.js';
-import { PasswordHasher } from '../../src/modules/users/password-hasher.js';
-import { users } from '../../src/modules/users/users.schema.js';
+import { envVariablesSchema } from '../core/config/env.schema.js';
+import { runMigrations } from '../core/database/migrations.js';
+import { events } from '../modules/events/events.schema.js';
+import { PasswordHasher } from '../modules/users/password-hasher.js';
+import { users } from '../modules/users/users.schema.js';
 import {
   buildDemoEvents,
   DEMO_ORGANIZER_PASSWORD,

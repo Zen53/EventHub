@@ -15,11 +15,6 @@ RUN pnpm install --frozen-lockfile --filter @eventhub/api-core...
 COPY apps/api-core apps/api-core
 RUN pnpm --filter @eventhub/api-core build
 
-# --- Seed : données de démo pour le développement, lancé avec tsx (dépendance de dev) ---
-FROM build AS seed
-WORKDIR /app/apps/api-core
-CMD ["pnpm", "db:seed"]
-
 # --- Runtime : l'API et ses dépendances de production, schémas inclus ---
 FROM build AS deploy
 RUN pnpm --filter @eventhub/api-core deploy --prod --legacy /prod/api-core
