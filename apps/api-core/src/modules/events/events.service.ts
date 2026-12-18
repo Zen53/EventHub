@@ -67,7 +67,7 @@ export class EventsService {
   }
 
   async delete(userId: string, id: string): Promise<void> {
-    const organizerId = await this.repository.findOrganizerIdById(id);
+    const organizerId = await this.repository.findOrganizerIdByEventId(id);
     if (!organizerId) {
       throw new AppError('EVENT_NOT_FOUND');
     }

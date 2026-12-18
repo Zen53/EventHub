@@ -95,11 +95,11 @@ export class EventsRepository {
     return row ?? null;
   }
 
-  async findOrganizerIdById(id: string): Promise<string | null> {
+  async findOrganizerIdByEventId(eventId: string): Promise<string | null> {
     const [row] = await this.db
       .select({ organizerId: events.organizerId })
       .from(events)
-      .where(eq(events.id, id))
+      .where(eq(events.id, eventId))
       .limit(1);
     return row?.organizerId ?? null;
   }

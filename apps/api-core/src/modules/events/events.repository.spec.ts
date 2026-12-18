@@ -239,7 +239,7 @@ describe('EventsRepository.countUpcomingPublished', () => {
   });
 });
 
-describe('EventsRepository.findOrganizerIdById', () => {
+describe('EventsRepository.findOrganizerIdByEventId', () => {
   const organizerId = 'a1b2c3d4-0000-4000-8000-000000000001';
 
   function setupOrganizer(rows: unknown[]) {
@@ -251,7 +251,7 @@ describe('EventsRepository.findOrganizerIdById', () => {
   it('returns the organizer id of the event', async () => {
     const { repository } = setupOrganizer([{ organizerId }]);
 
-    await expect(repository.findOrganizerIdById(row.id)).resolves.toBe(
+    await expect(repository.findOrganizerIdByEventId(row.id)).resolves.toBe(
       organizerId,
     );
   });
@@ -259,13 +259,15 @@ describe('EventsRepository.findOrganizerIdById', () => {
   it('returns null when no event has this id', async () => {
     const { repository } = setupOrganizer([]);
 
-    await expect(repository.findOrganizerIdById(row.id)).resolves.toBeNull();
+    await expect(
+      repository.findOrganizerIdByEventId(row.id),
+    ).resolves.toBeNull();
   });
 
   it('reads only the organizer id of one event by id', async () => {
     const { repository, db, selectQuery } = setupOrganizer([{ organizerId }]);
 
-    await repository.findOrganizerIdById(row.id);
+    await repository.findOrganizerIdByEventId(row.id);
 
     expect(db.select).toHaveBeenCalledWith({
       organizerId: events.organizerId,
