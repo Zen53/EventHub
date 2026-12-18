@@ -92,8 +92,15 @@ Utilisée par le catalogue et « Mes événements », qui n'ont besoin que de l'
 | `page`    | entier | `1`    | Numéro de page, à partir de 1                         |
 | `limit`   | entier | `20`   | Nombre d'éléments par page, maximum `50`              |
 | `user_id` | UUID   | —      | Ne renvoie que les événements organisés par cet utilisateur (« Mes événements ») |
+| `type`    | string (enum) | — | Ne renvoie que les événements de cette catégorie : `concert`, `theatre`, `sport`, `conference`, `festival`, `other` |
+| `city`    | string | —      | Ne renvoie que les événements dont la ville contient ce texte, sans tenir compte de la casse (`lyo` trouve `Lyon`). 100 caractères au plus. Une valeur vide est ignorée. |
+| `from`    | string (ISO 8601) | — | Ne renvoie que les événements qui commencent à partir de cette date incluse |
+| `to`      | string (ISO 8601) | — | Ne renvoie que les événements qui commencent avant cette date exclue. Doit être postérieure à `from`. |
 
 - Par défaut, seuls les événements **à venir** sont renvoyés, triés par `startsAt` croissant.
+- Les filtres se cumulent entre eux et avec `user_id`. Ils ne renvoient jamais d'événement passé, même si `from` est dans le passé.
+- `from` et `to` sont en UTC, comme les autres dates. Pour filtrer sur une journée, le front envoie le début de ce jour et le début du lendemain dans le fuseau de l'utilisateur, convertis en UTC : par exemple `from=2026-12-04T23:00:00Z&to=2026-12-05T23:00:00Z` pour le 5 décembre à Paris.
+- **Erreurs** : `400 VALIDATION_ERROR` (paramètre inconnu, `type` hors de la liste, date mal formée, `to` antérieure ou égale à `from`)
 - **Réponse `200`**
 
 ```json

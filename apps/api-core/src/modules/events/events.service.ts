@@ -21,11 +21,21 @@ export class EventsService {
     page,
     limit,
     user_id: organizerId,
+    type,
+    city,
+    from,
+    to,
   }: ListEventsQuery): Promise<UpcomingEvents> {
     const { rows, total } = await this.repository.findUpcoming(
       limit,
       (page - 1) * limit,
-      organizerId,
+      {
+        organizerId,
+        type,
+        city,
+        from: from ? new Date(from) : undefined,
+        to: to ? new Date(to) : undefined,
+      },
     );
     return { rows, meta: { page, limit, total } };
   }

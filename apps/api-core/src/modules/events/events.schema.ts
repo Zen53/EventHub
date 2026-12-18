@@ -48,6 +48,8 @@ export const events = pgTable(
 export type EventRow = typeof events.$inferSelect;
 export type NewEventRow = typeof events.$inferInsert;
 
+export type EventType = EventRow['type'];
+
 export type EventSummaryRow = Pick<
   EventRow,
   'id' | 'title' | 'startsAt' | 'city' | 'imageUrl' | 'type' | 'status'
